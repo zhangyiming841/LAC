@@ -30,13 +30,16 @@ export function StudentsScreen(props: {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>学生画像</Text>
-      <Text style={styles.subtitle}>先看列表，再进入个人画像。这里默认承接诊断页跳转的学生。</Text>
+      <View style={styles.hero}>
+        <Text style={styles.eyebrow}>学生画像</Text>
+        <Text style={styles.title}>按学生回看历史记录和当前状态。</Text>
+        <Text style={styles.subtitle}>这里承接诊断页的跳转，方便从个人维度持续跟踪学习卡点。</Text>
+      </View>
 
       <TextInput
         value={search}
         onChangeText={setSearch}
-        placeholder="搜索学生或班级"
+        placeholder='搜索学生或班级'
         placeholderTextColor={palette.textMuted}
         style={styles.search}
       />
@@ -47,18 +50,15 @@ export function StudentsScreen(props: {
           {filteredStudents.map((student) => {
             const latest = studentRecords(props.records, student.id)[0];
             return (
-              <Pressable
-                key={student.id}
-                onPress={() => props.onSelectStudent(student.id)}
-                style={styles.studentRow}
-              >
-                <View>
-                  <Text style={styles.studentName}>{student.name}</Text>
-                  <Text style={styles.meta}>{student.className}</Text>
+              <Pressable key={student.id} onPress={() => props.onSelectStudent(student.id)} style={styles.studentRow}>
+                <View style={styles.studentLead}>
+                  <View style={styles.avatar}><Text style={styles.avatarText}>{student.name.slice(0, 1)}</Text></View>
+                  <View style={styles.studentInfo}>
+                    <Text style={styles.studentName}>{student.name}</Text>
+                    <Text style={styles.meta}>{student.className}</Text>
+                  </View>
                 </View>
-                <Text style={styles.levelText}>
-                  {latest ? masteryMeta[latest.result.masteryAssessment.level].label : '暂无诊断'}
-                </Text>
+                <Text style={styles.levelText}>{latest ? masteryMeta[latest.result.masteryAssessment.level].label : '暂无诊断'}</Text>
               </Pressable>
             );
           })}
@@ -68,18 +68,20 @@ export function StudentsScreen(props: {
           <Pressable onPress={() => props.onSelectStudent(null)} style={styles.backButton}>
             <Text style={styles.backText}>返回列表</Text>
           </Pressable>
-          <Text style={styles.cardTitle}>{selectedStudent.name}</Text>
-          <Text style={styles.meta}>{selectedStudent.className}</Text>
+          <View style={styles.profileHeader}>
+            <View style={styles.profileBadge}><Text style={styles.profileBadgeText}>{selectedStudent.name.slice(0, 1)}</Text></View>
+            <View style={styles.profileText}>
+              <Text style={styles.cardTitle}>{selectedStudent.name}</Text>
+              <Text style={styles.meta}>{selectedStudent.className}</Text>
+            </View>
+          </View>
           <Text style={styles.note}>{selectedStudent.note}</Text>
 
           <Text style={styles.sectionLabel}>最近诊断</Text>
           {studentRecords(props.records, selectedStudent.id).slice(0, 4).map((record) => (
             <Pressable key={record.id} onPress={() => props.onOpenRecord(record)} style={styles.recordCard}>
               <Text style={styles.recordTitle}>{record.result.knowledgePoint.concept}</Text>
-              <Text style={styles.meta}>
-                {masteryMeta[record.result.masteryAssessment.level].label} ·{' '}
-                {new Date(record.createdAt).toLocaleDateString('zh-CN')}
-              </Text>
+              <Text style={styles.meta}>{masteryMeta[record.result.masteryAssessment.level].label} · {new Date(record.createdAt).toLocaleDateString('zh-CN')}</Text>
               <Text style={styles.recordBody}>{record.result.teacherRecommendation}</Text>
             </Pressable>
           ))}
@@ -91,21 +93,38 @@ export function StudentsScreen(props: {
 
 const styles = StyleSheet.create({
   content: {
-    padding: 16,
-    gap: 12,
+    padding: 18,
+    gap: 16,
+    backgroundColor: palette.background,
+  },
+  hero: {
+    borderRadius: 30,
+    padding: 20,
+    backgroundColor: palette.backgroundSoft,
+    borderWidth: 1,
+    borderColor: palette.borderSoft,
+  },
+  eyebrow: {
+    color: palette.accent,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    marginBottom: 10,
   },
   title: {
     color: palette.text,
-    fontSize: 28,
-    fontWeight: '800',
+    fontSize: 29,
+    lineHeight: 35,
+    fontWeight: '900',
   },
   subtitle: {
     color: palette.textMuted,
     fontSize: 14,
     lineHeight: 20,
+    marginTop: 10,
   },
   search: {
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: palette.border,
     backgroundColor: palette.panel,
@@ -116,8 +135,8 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: palette.panel,
-    borderRadius: 22,
-    padding: 16,
+    borderRadius: 28,
+    padding: 18,
     borderWidth: 1,
     borderColor: palette.border,
   },
@@ -130,9 +149,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(147, 169, 198, 0.12)',
+    borderBottomColor: palette.borderSoft,
+  },
+  studentLead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 15,
+    backgroundColor: palette.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: palette.accent,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  studentInfo: {
+    flex: 1,
   },
   studentName: {
     color: palette.text,
@@ -151,18 +193,43 @@ const styles = StyleSheet.create({
   },
   backButton: {
     alignSelf: 'flex-start',
-    marginBottom: 10,
+    marginBottom: 12,
+    backgroundColor: palette.accentSoft,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   backText: {
     color: palette.accent,
     fontSize: 13,
     fontWeight: '700',
   },
+  profileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  profileBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 20,
+    backgroundColor: palette.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  profileText: {
+    flex: 1,
+  },
   note: {
     color: palette.text,
     fontSize: 14,
     lineHeight: 21,
-    marginTop: 10,
+    marginTop: 12,
   },
   sectionLabel: {
     color: palette.text,
@@ -172,8 +239,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   recordCard: {
-    backgroundColor: '#0B1628',
-    borderRadius: 18,
+    backgroundColor: palette.panelSoft,
+    borderRadius: 20,
     padding: 14,
     borderWidth: 1,
     borderColor: palette.border,

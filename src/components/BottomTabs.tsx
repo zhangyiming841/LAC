@@ -1,4 +1,4 @@
-﻿import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { palette } from '../constants/theme';
 import type { AppTab } from '../types';
 
@@ -19,7 +19,7 @@ export function BottomTabs(props: {
       {tabs.map((tab) => {
         const active = tab.key === props.activeTab;
         return (
-          <Pressable key={tab.key} onPress={() => props.onChange(tab.key)} style={styles.tab}>
+          <Pressable key={tab.key} onPress={() => props.onChange(tab.key)} style={[styles.tab, active && styles.tabActive]}>
             <Text style={[styles.icon, active && styles.activeText]}>{tab.icon}</Text>
             <Text style={[styles.label, active && styles.activeText]}>{tab.label}</Text>
           </Pressable>
@@ -32,30 +32,33 @@ export function BottomTabs(props: {
 const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingTop: 10,
     paddingBottom: 16,
     borderTopWidth: 1,
-    borderTopColor: palette.border,
-    backgroundColor: '#0A1120',
+    borderTopColor: '#302F3C',
+    backgroundColor: palette.panelDark,
   },
   tab: {
     flex: 1,
     alignItems: 'center',
     gap: 4,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 16,
   },
+  tabActive: {
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
   icon: {
-    color: palette.textMuted,
+    color: '#A19CAC',
     fontSize: 15,
   },
   label: {
-    color: palette.textMuted,
+    color: '#B8B4C1',
     fontSize: 12,
     fontWeight: '700',
   },
   activeText: {
-    color: palette.accent,
+    color: '#FFFFFF',
   },
 });

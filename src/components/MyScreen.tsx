@@ -9,8 +9,11 @@ export function MyScreen(props: {
 }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>我的</Text>
-      <Text style={styles.subtitle}>这里先放第一版最实际的内容：状态说明、演示数据和后续扩展入口。</Text>
+      <View style={styles.hero}>
+        <Text style={styles.eyebrow}>我的</Text>
+        <Text style={styles.title}>查看当前版本状态和数据管理入口。</Text>
+        <Text style={styles.subtitle}>这里先放最实际的内容，包括版本说明、后续预留能力和演示数据重置。</Text>
+      </View>
 
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>当前版本</Text>
@@ -25,9 +28,9 @@ export function MyScreen(props: {
         <Text style={styles.body}>缓存清理与导出记录</Text>
       </View>
 
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>演示数据</Text>
-        <Text style={styles.body}>如果你想回到干净的演示状态，可以一键重置本地数据。</Text>
+      <View style={styles.panelDark}>
+        <Text style={styles.panelTitleDark}>演示数据</Text>
+        <Text style={styles.bodyDark}>如果你想回到干净的演示状态，可以一键重置本地数据。</Text>
         <Pressable
           style={styles.resetButton}
           onPress={() =>
@@ -46,28 +49,58 @@ export function MyScreen(props: {
 
 const styles = StyleSheet.create({
   content: {
-    padding: 16,
-    gap: 14,
+    padding: 18,
+    gap: 16,
+    backgroundColor: palette.background,
+  },
+  hero: {
+    borderRadius: 30,
+    padding: 20,
+    backgroundColor: palette.backgroundSoft,
+    borderWidth: 1,
+    borderColor: palette.borderSoft,
+  },
+  eyebrow: {
+    color: palette.accent,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    marginBottom: 10,
   },
   title: {
     color: palette.text,
-    fontSize: 28,
-    fontWeight: '800',
+    fontSize: 29,
+    lineHeight: 35,
+    fontWeight: '900',
   },
   subtitle: {
     color: palette.textMuted,
     fontSize: 14,
     lineHeight: 20,
+    marginTop: 10,
   },
   panel: {
     backgroundColor: palette.panel,
-    borderRadius: 22,
+    borderRadius: 28,
     padding: 16,
     borderWidth: 1,
     borderColor: palette.border,
   },
+  panelDark: {
+    backgroundColor: palette.panelDark,
+    borderRadius: 28,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#2E2C3A',
+  },
   panelTitle: {
     color: palette.text,
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 10,
+  },
+  panelTitleDark: {
+    color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '700',
     marginBottom: 10,
@@ -78,16 +111,22 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginBottom: 6,
   },
+  bodyDark: {
+    color: '#C9C4D3',
+    fontSize: 14,
+    lineHeight: 21,
+    marginBottom: 6,
+  },
   resetButton: {
     marginTop: 12,
     alignSelf: 'flex-start',
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 16,
-    backgroundColor: palette.accentWarm,
+    backgroundColor: palette.accent,
   },
   resetText: {
-    color: '#261200',
+    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '800',
   },

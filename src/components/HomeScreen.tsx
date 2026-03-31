@@ -14,22 +14,28 @@ export function HomeScreen(props: {
   records: DiagnosisRecord[];
   onChangeTab: (tab: AppTab) => void;
   onOpenStudent: (studentId: number) => void;
+  onOpenIntro: () => void;
 }) {
   const latestRecord = props.records[0] ?? null;
-  const urgentCount = props.records.filter(
-    (record) => record.result.learningStatus.interventionUrgency === 'high'
-  ).length;
+  const urgentCount = props.records.filter((record) => record.result.learningStatus.interventionUrgency === 'high').length;
   const recentStudents = props.students.slice(0, 3);
+  const stableCount = props.records.filter((record) => ['functional', 'generative'].includes(record.result.masteryAssessment.level)).length;
+  const stableRatio = props.records.length ? Math.round((stableCount / props.records.length) * 100) : 0;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.heroCard}>
-        <Text style={styles.heroEyebrow}>Physics LAC</Text>
-        <Text style={styles.heroTitle}>物理课堂 AI 学情诊断平台</Text>
-        <Text style={styles.heroBody}>
-          记录课堂表达，快速生成诊断结论、追问建议与教学线索。
-        </Text>
-
+        <View style={styles.heroOrb} />
+        <View style={styles.heroTopRow}>
+          <Pressable style={styles.heroBadge} onPress={props.onOpenIntro} hitSlop={12}>
+            <Text style={styles.heroBadgeText}>教师工作台</Text>
+            <Text style={styles.heroBadgeHint}>返回欢迎页</Text>
+          </Pressable>
+          <Text style={styles.heroTiny}>今日概览</Text>
+        </View>
+        <Text style={styles.heroEyebrow}>首页总览</Text>
+        <Text style={styles.heroTitle}>先看到课堂重点，再进入具体诊断。</Text>
+        <Text style={styles.heroBody}>把诊断入口、最近结果和班级趋势集中在首页，打开应用后就能快速判断今天先处理什么。</Text>
         <View style={styles.heroActions}>
           <Pressable style={styles.primaryAction} onPress={() => props.onChangeTab('diagnosis')}>
             <Text style={styles.primaryActionText}>开始诊断</Text>
@@ -40,96 +46,99 @@ export function HomeScreen(props: {
         </View>
       </View>
 
-      <View style={styles.statsRow}>
-        <View style={styles.statCardLarge}>
-          <Text style={styles.statLabel}>今日工作概览</Text>
-          <Text style={styles.statValue}>{props.records.length}</Text>
-          <Text style={styles.statMeta}>累计诊断记录</Text>
+      <View style={styles.metricRow}>
+        <View style={styles.metricFeature}>
+          <Text style={styles.metricLabel}>诊断总量</Text>
+          <Text style={styles.metricValue}>{props.records.length}</Text>
+          <Text style={styles.metricHint}>截至目前累计记录</Text>
         </View>
-        <View style={styles.statStack}>
-          <View style={styles.statCardSmall}>
-            <Text style={styles.statMiniValue}>{props.students.length}</Text>
-            <Text style={styles.statMiniLabel}>学生人数</Text>
+        <View style={styles.metricColumn}>
+          <View style={styles.metricSmallCard}>
+            <Text style={styles.metricMiniValue}>{props.students.length}</Text>
+            <Text style={styles.metricMiniLabel}>学生人数</Text>
           </View>
-          <View style={styles.statCardSmallAlert}>
-            <Text style={styles.statMiniValue}>{urgentCount}</Text>
-            <Text style={styles.statMiniLabel}>重点关注</Text>
+          <View style={styles.metricTintCard}>
+            <Text style={styles.metricMiniValue}>{stableRatio}%</Text>
+            <Text style={styles.metricMiniLabel}>稳定掌握</Text>
           </View>
         </View>
       </View>
 
       <View style={styles.panel}>
         <View style={styles.panelHeader}>
-          <Text style={styles.panelTitle}>产品入口</Text>
-          <Text style={styles.panelHint}>像正式 App 的首页，不再直接把你扔进某一个功能页</Text>
+          <Text style={styles.panelTitle}>功能入口</Text>
+          <Text style={styles.panelMeta}>3 个模块</Text>
         </View>
+        <Text style={styles.panelHint}>按使用顺序把主要动作放在一起，方便老师快速进入对应页面。</Text>
         <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => props.onChangeTab('diagnosis')}>
-            <Text style={styles.quickTitle}>诊断台</Text>
-            <Text style={styles.quickBody}>文本 + 录音双输入，适合课堂即时判断。</Text>
+          <Pressable style={styles.quickCardSoft} onPress={() => props.onChangeTab('diagnosis')}>
+            <Text style={styles.quickKicker}>诊断台</Text>
+            <Text style={styles.quickTitle}>课堂诊断</Text>
+            <Text style={styles.quickBody}>录入学生原话，得到掌握判断、追问建议和教学动作。</Text>
           </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => props.onChangeTab('students')}>
-            <Text style={styles.quickTitle}>学生画像</Text>
-            <Text style={styles.quickBody}>按学生回看历史记录，定位持续问题。</Text>
+          <Pressable style={styles.quickCardSoft} onPress={() => props.onChangeTab('students')}>
+            <Text style={styles.quickKicker}>学生画像</Text>
+            <Text style={styles.quickTitle}>查看个人记录</Text>
+            <Text style={styles.quickBody}>按学生回看历史记录，追踪谁在反复卡在同类问题上。</Text>
           </Pressable>
-          <Pressable style={styles.quickCardWide} onPress={() => props.onChangeTab('dashboard')}>
-            <Text style={styles.quickTitle}>班级看板</Text>
-            <Text style={styles.quickBody}>把薄弱知识点、重点关注学生和趋势信息放到同一屏。</Text>
+          <Pressable style={styles.quickCardDark} onPress={() => props.onChangeTab('dashboard')}>
+            <Text style={[styles.quickKicker, styles.quickKickerDark]}>班级看板</Text>
+            <Text style={styles.quickTitleDark}>趋势、薄弱点与重点学生</Text>
+            <Text style={styles.quickBodyDark}>把整班风险收拢到一屏里，适合上课前快速判断今天先处理什么。</Text>
           </Pressable>
         </View>
       </View>
 
-      <View style={styles.panel}>
-        <View style={styles.panelHeader}>
-          <Text style={styles.panelTitle}>最近一次诊断</Text>
-          <Text style={styles.panelHint}>首页直接给你一个品牌感更强的工作预览</Text>
-        </View>
-        {latestRecord ? (
+      {latestRecord ? (
+        <View style={styles.panel}>
+          <View style={styles.panelHeader}>
+            <Text style={styles.panelTitle}>最近一次诊断</Text>
+            <Text style={styles.panelMeta}>{formatDateLabel(latestRecord.createdAt)}</Text>
+          </View>
+          <Text style={styles.panelHint}>这里展示最近一条最值得回看的结果，方便老师快速接着上一次判断继续推进。</Text>
           <View style={styles.latestCard}>
             <View style={styles.latestHeader}>
-              <View>
+              <View style={styles.latestCopy}>
                 <Text style={styles.latestName}>{latestRecord.studentName}</Text>
-                <Text style={styles.latestMeta}>
-                  {latestRecord.result.knowledgePoint.chapter} · {latestRecord.result.knowledgePoint.concept}
-                </Text>
+                <Text style={styles.latestMeta}>{latestRecord.result.knowledgePoint.chapter} · {latestRecord.result.knowledgePoint.concept}</Text>
               </View>
-              <View style={styles.latestBadge}>
-                <Text style={styles.latestBadgeText}>{formatDateLabel(latestRecord.createdAt)}</Text>
+              <View style={styles.latestScoreCard}>
+                <Text style={styles.latestScore}>{Math.round(latestRecord.result.confidence * 100)}%</Text>
+                <Text style={styles.latestScoreLabel}>置信度</Text>
               </View>
             </View>
-
             <View style={styles.badgesRow}>
-              <View style={styles.statusPill}>
-                <Text style={[styles.statusPillText, { color: masteryMeta[latestRecord.result.masteryAssessment.level].color }]}>
-                  {masteryMeta[latestRecord.result.masteryAssessment.level].label}
-                </Text>
-              </View>
-              <View style={styles.statusPill}>
-                <Text style={[styles.statusPillText, { color: urgencyMeta[latestRecord.result.learningStatus.interventionUrgency].color }]}>
-                  {urgencyMeta[latestRecord.result.learningStatus.interventionUrgency].label}
-                </Text>
-              </View>
+              <View style={styles.statusPill}><Text style={[styles.statusPillText, { color: masteryMeta[latestRecord.result.masteryAssessment.level].color }]}>{masteryMeta[latestRecord.result.masteryAssessment.level].label}</Text></View>
+              <View style={styles.statusPill}><Text style={[styles.statusPillText, { color: urgencyMeta[latestRecord.result.learningStatus.interventionUrgency].color }]}>{urgencyMeta[latestRecord.result.learningStatus.interventionUrgency].label}</Text></View>
             </View>
-
             <Text style={styles.latestBody}>{latestRecord.result.teacherRecommendation}</Text>
           </View>
-        ) : null}
-      </View>
-
-      <View style={styles.panel}>
-        <View style={styles.panelHeader}>
-          <Text style={styles.panelTitle}>重点学生</Text>
-          <Text style={styles.panelHint}>首页也保留工作入口，不只是展示</Text>
         </View>
-        {recentStudents.map((student) => (
-          <Pressable key={student.id} style={styles.studentItem} onPress={() => props.onOpenStudent(student.id)}>
-            <View>
-              <Text style={styles.studentName}>{student.name}</Text>
-              <Text style={styles.studentMeta}>{student.className}</Text>
-            </View>
-            <Text style={styles.studentArrow}>查看</Text>
-          </Pressable>
-        ))}
+      ) : null}
+
+      <View style={styles.splitSection}>
+        <View style={[styles.panel, styles.panelTight]}>
+          <View style={styles.panelHeader}>
+            <Text style={styles.panelTitle}>重点学生</Text>
+            <Text style={styles.panelMeta}>{urgentCount} 人需关注</Text>
+          </View>
+          {recentStudents.map((student) => (
+            <Pressable key={student.id} style={styles.studentCard} onPress={() => props.onOpenStudent(student.id)}>
+              <View style={styles.studentThumb}><Text style={styles.studentThumbText}>{student.name.slice(0, 1)}</Text></View>
+              <View style={styles.studentCopyBlock}>
+                <Text style={styles.studentName}>{student.name}</Text>
+                <Text style={styles.studentMeta}>{student.className}</Text>
+              </View>
+              <Text style={styles.studentAction}>查看</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.noteCard}>
+          <Text style={styles.noteEyebrow}>本周提醒</Text>
+          <Text style={styles.noteTitle}>先处理高风险学生，再看整班的共性卡点。</Text>
+          <Text style={styles.noteBody}>如果时间有限，优先查看高风险学生的最近诊断，再回班级看板确认本周反复出现的知识点。</Text>
+        </View>
       </View>
     </ScrollView>
   );
@@ -137,57 +146,100 @@ export function HomeScreen(props: {
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 28,
-    gap: 16,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 30,
+    gap: 18,
+    backgroundColor: palette.background,
   },
   heroCard: {
-    borderRadius: 30,
+    borderRadius: 34,
     padding: 22,
-    backgroundColor: '#0E1930',
+    backgroundColor: palette.backgroundSoft,
     borderWidth: 1,
-    borderColor: 'rgba(125, 163, 255, 0.24)',
-    shadowColor: '#000000',
-    shadowOpacity: 0.24,
+    borderColor: palette.borderSoft,
+    shadowColor: palette.shadow,
+    shadowOpacity: 0.18,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },
-    elevation: 6,
+    elevation: 5,
+    overflow: 'hidden',
+  },
+  heroOrb: {
+    position: 'absolute',
+    top: 16,
+    right: 24,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: palette.accent,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  heroBadge: {
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: palette.border,
+    minWidth: 108,
+  },
+  heroBadgeText: {
+    color: palette.text,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  heroBadgeHint: {
+    color: palette.accent,
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 3,
+  },
+  heroTiny: {
+    color: palette.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
   },
   heroEyebrow: {
-    color: '#8BB7FF',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
+    color: palette.accent,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.7,
     marginBottom: 10,
   },
   heroTitle: {
     color: palette.text,
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 31,
+    lineHeight: 38,
     fontWeight: '900',
+    maxWidth: '82%',
   },
   heroBody: {
-    color: '#AAB8D2',
+    color: palette.textMuted,
     fontSize: 14,
     lineHeight: 22,
     marginTop: 12,
+    maxWidth: '90%',
   },
   heroActions: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 18,
+    marginTop: 20,
   },
   primaryAction: {
     flex: 1,
-    backgroundColor: '#8BB7FF',
     borderRadius: 18,
     paddingVertical: 14,
     alignItems: 'center',
+    backgroundColor: palette.accent,
   },
   primaryActionText: {
-    color: '#081221',
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '900',
   },
@@ -196,122 +248,159 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingVertical: 14,
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: palette.panel,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: palette.border,
   },
   secondaryActionText: {
     color: palette.text,
     fontSize: 14,
     fontWeight: '800',
   },
-  statsRow: {
+  metricRow: {
     flexDirection: 'row',
     gap: 12,
   },
-  statCardLarge: {
+  metricFeature: {
     flex: 1.2,
-    borderRadius: 24,
+    borderRadius: 28,
     padding: 18,
-    backgroundColor: '#121E36',
+    backgroundColor: palette.panelStrong,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: palette.border,
   },
-  statStack: {
+  metricColumn: {
     flex: 0.8,
     gap: 12,
   },
-  statCardSmall: {
+  metricSmallCard: {
     flex: 1,
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 16,
-    backgroundColor: '#101A2E',
+    backgroundColor: palette.panel,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: palette.border,
   },
-  statCardSmallAlert: {
+  metricTintCard: {
     flex: 1,
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 16,
-    backgroundColor: '#231825',
+    backgroundColor: palette.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255,125,125,0.14)',
+    borderColor: '#F0C7AB',
   },
-  statLabel: {
-    color: '#9CB0D0',
+  metricLabel: {
+    color: palette.textMuted,
     fontSize: 12,
     fontWeight: '700',
   },
-  statValue: {
+  metricValue: {
     color: palette.text,
     fontSize: 40,
     fontWeight: '900',
-    marginTop: 14,
+    marginTop: 10,
   },
-  statMeta: {
-    color: '#8598B8',
+  metricHint: {
+    color: palette.textMuted,
     fontSize: 13,
-    marginTop: 8,
+    marginTop: 6,
   },
-  statMiniValue: {
+  metricMiniValue: {
     color: palette.text,
     fontSize: 24,
     fontWeight: '900',
   },
-  statMiniLabel: {
-    color: '#9CB0D0',
+  metricMiniLabel: {
+    color: palette.textMuted,
     fontSize: 12,
     marginTop: 8,
   },
   panel: {
-    borderRadius: 28,
+    borderRadius: 30,
     padding: 18,
-    backgroundColor: '#0F182B',
+    backgroundColor: palette.panel,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: palette.border,
+    shadowColor: palette.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+  panelTight: {
+    paddingBottom: 8,
   },
   panelHeader: {
-    marginBottom: 14,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
   },
   panelTitle: {
     color: palette.text,
     fontSize: 20,
     fontWeight: '800',
   },
+  panelMeta: {
+    color: palette.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+  },
   panelHint: {
-    color: '#8FA1BF',
+    color: palette.textMuted,
     fontSize: 13,
     lineHeight: 19,
     marginTop: 6,
+    marginBottom: 14,
   },
   quickGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
   },
-  quickCard: {
+  quickCardSoft: {
     width: '48%',
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 16,
-    backgroundColor: '#131F37',
+    backgroundColor: '#FFF6ED',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: '#E8D8C3',
   },
-  quickCardWide: {
+  quickCardDark: {
     width: '100%',
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 16,
-    backgroundColor: '#151A31',
+    backgroundColor: palette.panelDark,
     borderWidth: 1,
-    borderColor: 'rgba(139,183,255,0.16)',
+    borderColor: '#2E2C3A',
+  },
+  quickKicker: {
+    color: palette.accent,
+    fontSize: 11,
+    fontWeight: '800',
+    marginBottom: 8,
+  },
+  quickKickerDark: {
+    color: '#B9B4C5',
   },
   quickTitle: {
     color: palette.text,
     fontSize: 16,
     fontWeight: '800',
   },
+  quickTitleDark: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '800',
+  },
   quickBody: {
-    color: '#94A5C2',
+    color: palette.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 8,
+  },
+  quickBodyDark: {
+    color: '#CBC7D5',
     fontSize: 13,
     lineHeight: 19,
     marginTop: 8,
@@ -319,14 +408,18 @@ const styles = StyleSheet.create({
   latestCard: {
     borderRadius: 24,
     padding: 16,
-    backgroundColor: '#121F38',
+    backgroundColor: palette.panelSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: palette.borderSoft,
   },
   latestHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 12,
+    alignItems: 'flex-start',
+  },
+  latestCopy: {
+    flex: 1,
   },
   latestName: {
     color: palette.text,
@@ -334,32 +427,36 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   latestMeta: {
-    color: '#8EA1C3',
+    color: palette.textMuted,
     fontSize: 12,
     marginTop: 5,
   },
-  latestBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+  latestScoreCard: {
+    alignItems: 'flex-end',
   },
-  latestBadgeText: {
-    color: palette.text,
+  latestScore: {
+    color: palette.accent,
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  latestScoreLabel: {
+    color: palette.textMuted,
     fontSize: 11,
-    fontWeight: '700',
+    marginTop: 2,
   },
   badgesRow: {
     flexDirection: 'row',
     gap: 8,
     marginTop: 14,
+    flexWrap: 'wrap',
   },
   statusPill: {
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: palette.border,
   },
   statusPillText: {
     fontSize: 12,
@@ -371,13 +468,32 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginTop: 14,
   },
-  studentItem: {
+  splitSection: {
+    gap: 18,
+  },
+  studentCard: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 14,
+    gap: 12,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: palette.borderSoft,
+  },
+  studentThumb: {
+    width: 42,
+    height: 42,
+    borderRadius: 16,
+    backgroundColor: palette.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  studentThumbText: {
+    color: palette.accent,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  studentCopyBlock: {
+    flex: 1,
   },
   studentName: {
     color: palette.text,
@@ -385,15 +501,38 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   studentMeta: {
-    color: '#8EA1C3',
+    color: palette.textMuted,
     fontSize: 12,
     marginTop: 4,
   },
-  studentArrow: {
-    color: '#8BB7FF',
+  studentAction: {
+    color: palette.accent,
     fontSize: 12,
     fontWeight: '800',
   },
+  noteCard: {
+    borderRadius: 30,
+    padding: 18,
+    backgroundColor: palette.panelDark,
+    borderWidth: 1,
+    borderColor: '#2E2C3A',
+  },
+  noteEyebrow: {
+    color: '#BBB6C5',
+    fontSize: 11,
+    fontWeight: '800',
+    marginBottom: 12,
+  },
+  noteTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    lineHeight: 29,
+    fontWeight: '900',
+  },
+  noteBody: {
+    color: '#CCC7D5',
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 12,
+  },
 });
-
-

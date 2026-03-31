@@ -1,4 +1,4 @@
-﻿import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
+﻿import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { masteryMeta, palette, urgencyMeta } from '../constants/theme';
 import type { DiagnosisRecord, Student } from '../types';
 
@@ -34,8 +34,11 @@ export function DashboardScreen(props: {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>班级看板</Text>
-      <Text style={styles.subtitle}>先把老师最关心的三个数字和两块重点信息放在第一屏。</Text>
+      <View style={styles.hero}>
+        <Text style={styles.eyebrow}>班级看板</Text>
+        <Text style={styles.title}>先看全班趋势，再决定今天优先处理什么。</Text>
+        <Text style={styles.subtitle}>把关键数字、薄弱知识点和重点学生放在同一屏里，方便课前快速判断。</Text>
+      </View>
 
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
@@ -46,14 +49,8 @@ export function DashboardScreen(props: {
           <Text style={styles.statValue}>{props.records.length}</Text>
           <Text style={styles.statLabel}>诊断次数</Text>
         </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statValue}>
-            {
-              props.records.filter(
-                (record) => record.result.learningStatus.interventionUrgency === 'high'
-              ).length
-            }
-          </Text>
+        <View style={styles.statCardAccent}>
+          <Text style={styles.statValue}>{props.records.filter((record) => record.result.learningStatus.interventionUrgency === 'high').length}</Text>
           <Text style={styles.statLabel}>重点关注</Text>
         </View>
       </View>
@@ -73,22 +70,15 @@ export function DashboardScreen(props: {
         ))}
       </View>
 
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>重点关注学生</Text>
+      <View style={styles.panelDark}>
+        <Text style={styles.panelTitleDark}>重点关注学生</Text>
         {watchStudents.map(({ student, latest }) => (
           <Pressable key={student.id} style={styles.watchCard} onPress={() => props.onOpenStudent(student.id)}>
             <View>
               <Text style={styles.watchName}>{student.name}</Text>
-              <Text style={styles.watchMeta}>
-                {student.className} · {masteryMeta[latest!.result.masteryAssessment.level].label}
-              </Text>
+              <Text style={styles.watchMeta}>{student.className} · {masteryMeta[latest!.result.masteryAssessment.level].label}</Text>
             </View>
-            <Text
-              style={[
-                styles.watchUrgency,
-                { color: urgencyMeta[latest!.result.learningStatus.interventionUrgency].color },
-              ]}
-            >
+            <Text style={[styles.watchUrgency, { color: urgencyMeta[latest!.result.learningStatus.interventionUrgency].color }]}> 
               {urgencyMeta[latest!.result.learningStatus.interventionUrgency].label}
             </Text>
           </Pressable>
@@ -100,18 +90,35 @@ export function DashboardScreen(props: {
 
 const styles = StyleSheet.create({
   content: {
-    padding: 16,
-    gap: 14,
+    padding: 18,
+    gap: 16,
+    backgroundColor: palette.background,
+  },
+  hero: {
+    borderRadius: 30,
+    padding: 20,
+    backgroundColor: palette.backgroundSoft,
+    borderWidth: 1,
+    borderColor: palette.borderSoft,
+  },
+  eyebrow: {
+    color: palette.accent,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    marginBottom: 10,
   },
   title: {
     color: palette.text,
-    fontSize: 28,
-    fontWeight: '800',
+    fontSize: 29,
+    lineHeight: 35,
+    fontWeight: '900',
   },
   subtitle: {
     color: palette.textMuted,
     fontSize: 14,
     lineHeight: 20,
+    marginTop: 10,
   },
   statsRow: {
     flexDirection: 'row',
@@ -120,10 +127,18 @@ const styles = StyleSheet.create({
   statCard: {
     flex: 1,
     backgroundColor: palette.panelStrong,
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 14,
     borderWidth: 1,
     borderColor: palette.border,
+  },
+  statCardAccent: {
+    flex: 1,
+    backgroundColor: palette.accentSoft,
+    borderRadius: 22,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#F0C7AB',
   },
   statValue: {
     color: palette.text,
@@ -137,13 +152,26 @@ const styles = StyleSheet.create({
   },
   panel: {
     backgroundColor: palette.panel,
-    borderRadius: 22,
+    borderRadius: 28,
     padding: 16,
     borderWidth: 1,
     borderColor: palette.border,
   },
+  panelDark: {
+    backgroundColor: palette.panelDark,
+    borderRadius: 28,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#2E2C3A',
+  },
   panelTitle: {
     color: palette.text,
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
+  panelTitleDark: {
+    color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '700',
     marginBottom: 12,
@@ -169,7 +197,7 @@ const styles = StyleSheet.create({
   },
   barTrack: {
     height: 10,
-    backgroundColor: '#0A1424',
+    backgroundColor: '#E9E1D7',
     borderRadius: 999,
     overflow: 'hidden',
   },
@@ -179,11 +207,11 @@ const styles = StyleSheet.create({
     backgroundColor: palette.accentWarm,
   },
   watchCard: {
-    backgroundColor: '#0B1628',
-    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderRadius: 20,
     padding: 14,
     borderWidth: 1,
-    borderColor: palette.border,
+    borderColor: 'rgba(255,255,255,0.08)',
     marginBottom: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -191,12 +219,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   watchName: {
-    color: palette.text,
+    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
   },
   watchMeta: {
-    color: palette.textMuted,
+    color: '#BDB7CA',
     fontSize: 12,
     marginTop: 4,
   },

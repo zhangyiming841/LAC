@@ -1,0 +1,2 @@
+cd D:\physics_lac_v1-app
+powershell -ExecutionPolicy Bypass -File .\start-android.ps1

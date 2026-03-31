@@ -1,5 +1,6 @@
-﻿import { useEffect, useMemo, useState, startTransition } from 'react';
+import { useEffect, useMemo, useState, startTransition } from 'react';
 import { SafeAreaView, StatusBar, StyleSheet, View } from 'react-native';
+import { AppIntroScreen } from './src/components/AppIntroScreen';
 import { BottomTabs } from './src/components/BottomTabs';
 import { DashboardScreen } from './src/components/DashboardScreen';
 import { DiagnosisScreen } from './src/components/DiagnosisScreen';
@@ -18,6 +19,7 @@ export default function App() {
   const [activeResult, setActiveResult] = useState<DiagnosisResult | null>(null);
   const [analysisSteps, setAnalysisSteps] = useState<string[]>([]);
   const [isDiagnosing, setIsDiagnosing] = useState(false);
+  const [hasEnteredApp, setHasEnteredApp] = useState(false);
 
   useEffect(() => {
     initializeAppData().then(setAppData);
@@ -28,38 +30,38 @@ export default function App() {
     [appData, selectedStudentId]
   );
 
+  const handleEnterApp = () => {
+    setHasEnteredApp((current) => current || !!appData);
+  };
+
+  const handleBackToIntro = () => {
+    setHasEnteredApp(false);
+    setTab('home');
+  };
+
   const handleDiagnose = async (payload: {
     studentId: number | null;
     studentName: string;
     teacherQuestion: string;
     studentDialogue: string;
   }) => {
-    if (!appData || isDiagnosing) {
-      return;
-    }
-
+    if (!appData || isDiagnosing) return;
     setIsDiagnosing(true);
     setActiveResult(null);
     setAnalysisSteps([]);
-
     const result = await runMockDiagnosis(payload, (step) => {
       setAnalysisSteps((current) => [...current, step]);
     });
-
     const record = createDiagnosisRecord({
       result,
       studentId: payload.studentId,
       studentName: payload.studentName || '匿名学生',
     });
-
     const nextData = await appendDiagnosisRecord(record);
     setAppData(nextData);
     setActiveResult(result);
     setIsDiagnosing(false);
-
-    if (payload.studentId) {
-      setSelectedStudentId(payload.studentId);
-    }
+    if (payload.studentId) setSelectedStudentId(payload.studentId);
   };
 
   const handleOpenStudent = (studentId: number) => {
@@ -84,18 +86,16 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle='dark-content' />
       <View style={styles.shell}>
-        {appData && tab === 'home' ? (
-          <HomeScreen
-            students={appData.students}
-            records={appData.records}
-            onChangeTab={setTab}
-            onOpenStudent={handleOpenStudent}
-          />
+        {!hasEnteredApp ? (
+          <AppIntroScreen isLoading={!appData} canAutoEnter={!!appData} onEnter={handleEnterApp} />
         ) : null}
 
-        {appData && tab === 'diagnosis' ? (
+        {hasEnteredApp && appData && tab === 'home' ? (
+          <HomeScreen students={appData.students} records={appData.records} onChangeTab={setTab} onOpenStudent={handleOpenStudent} onOpenIntro={handleBackToIntro} />
+        ) : null}
+        {hasEnteredApp && appData && tab === 'diagnosis' ? (
           <DiagnosisScreen
             students={appData.students}
             records={appData.records}
@@ -108,34 +108,16 @@ export default function App() {
             onOpenRecord={handleOpenRecord}
           />
         ) : null}
-
-        {appData && tab === 'students' ? (
-          <StudentsScreen
-            students={appData.students}
-            records={appData.records}
-            selectedStudentId={selectedStudentId}
-            onSelectStudent={setSelectedStudentId}
-            onOpenRecord={handleOpenRecord}
-          />
+        {hasEnteredApp && appData && tab === 'students' ? (
+          <StudentsScreen students={appData.students} records={appData.records} selectedStudentId={selectedStudentId} onSelectStudent={setSelectedStudentId} onOpenRecord={handleOpenRecord} />
         ) : null}
-
-        {appData && tab === 'dashboard' ? (
-          <DashboardScreen
-            students={appData.students}
-            records={appData.records}
-            onOpenStudent={handleOpenStudent}
-          />
+        {hasEnteredApp && appData && tab === 'dashboard' ? (
+          <DashboardScreen students={appData.students} records={appData.records} onOpenStudent={handleOpenStudent} />
         ) : null}
-
-        {appData && tab === 'my' ? (
-          <MyScreen
-            students={appData.students}
-            records={appData.records}
-            onResetDemoData={handleResetDemoData}
-          />
+        {hasEnteredApp && appData && tab === 'my' ? (
+          <MyScreen students={appData.students} records={appData.records} onResetDemoData={handleResetDemoData} />
         ) : null}
-
-        {appData ? <BottomTabs activeTab={tab} onChange={setTab} /> : null}
+        {hasEnteredApp && appData ? <BottomTabs activeTab={tab} onChange={setTab} /> : null}
       </View>
     </SafeAreaView>
   );
