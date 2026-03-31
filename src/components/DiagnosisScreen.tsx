@@ -9,6 +9,7 @@ import {
 } from 'expo-audio';
 import { emotionMeta, masteryMeta, palette, urgencyMeta } from '../constants/theme';
 import type { DiagnosisRecord, DiagnosisResult, Student } from '../types';
+import { PageHeader, SectionHeading, SurfaceCard } from './ui';
 
 function formatDuration(durationMillis: number) {
   const totalSeconds = Math.max(0, Math.round(durationMillis / 1000));
@@ -17,22 +18,16 @@ function formatDuration(durationMillis: number) {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
-function SectionCard(props: { title: string; subtitle?: string; children: React.ReactNode; dark?: boolean }) {
+function SegmentButton(props: { active: boolean; label: string; onPress: () => void }) {
   return (
-    <View style={[styles.card, props.dark && styles.cardDark]}>
-      <Text style={[styles.cardTitle, props.dark && styles.cardTitleDark]}>{props.title}</Text>
-      {props.subtitle ? <Text style={[styles.cardSubtitle, props.dark && styles.cardSubtitleDark]}>{props.subtitle}</Text> : null}
-      {props.children}
-    </View>
+    <Pressable onPress={props.onPress} style={[styles.segmentButton, props.active && styles.segmentButtonActive]}>
+      <Text style={[styles.segmentButtonText, props.active && styles.segmentButtonTextActive]}>{props.label}</Text>
+    </Pressable>
   );
 }
 
-function StagePill(props: { active: boolean; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={props.onPress} style={[styles.stagePill, props.active && styles.stagePillActive]}>
-      <Text style={[styles.stagePillText, props.active && styles.stagePillTextActive]}>{props.label}</Text>
-    </Pressable>
-  );
+function FieldLabel(props: { children: string }) {
+  return <Text style={styles.fieldLabel}>{props.children}</Text>;
 }
 
 export function DiagnosisScreen(props: {
@@ -102,7 +97,7 @@ export function DiagnosisScreen(props: {
       await recorder.stop();
       await setAudioModeAsync({ allowsRecording: false });
       setRecordingReady(false);
-      setLastRecordingSummary(`已录制 ${formatDuration(recorderState.durationMillis)} 的语音片段。当前版本会先保留录音，诊断仍以下方文本内容为准。`);
+      setLastRecordingSummary(`已录制 ${formatDuration(recorderState.durationMillis)} 的语音片段。当前版本仍以下方文本内容为准。`);
     } catch (error) {
       setRecordingError(error instanceof Error ? error.message : '停止录音失败，请重试。');
     }
@@ -119,116 +114,193 @@ export function DiagnosisScreen(props: {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.hero}>
-        <View style={styles.heroOrb} />
-        <Text style={styles.eyebrow}>诊断台</Text>
-        <Text style={styles.title}>把一次课堂诊断拆成清楚的两步。</Text>
-        <Text style={styles.heroText}>先录入学生表达，再查看诊断结果和追问建议，避免输入与结果混在一起造成干扰。</Text>
-        <View style={styles.stageRow}>
-          <StagePill active={stage === 'input'} label='01 输入诊断' onPress={() => setStage('input')} />
-          <StagePill active={stage === 'result'} label='02 查看结果' onPress={() => setStage('result')} />
+      <PageHeader
+        eyebrow='课堂诊断'
+        title='把一次诊断拆成输入和结果两步，读起来更轻。'
+        description='先录入学生表达，再看系统给出的判断、追问建议和教学动作，避免信息都挤在一页。'
+        meta='两段式流程'
+      >
+        <View style={styles.segmentRow}>
+          <SegmentButton active={stage === 'input'} label='01 输入诊断' onPress={() => setStage('input')} />
+          <SegmentButton active={stage === 'result'} label='02 查看结果' onPress={() => setStage('result')} />
         </View>
-      </View>
+      </PageHeader>
 
       {stage === 'input' ? (
         <>
-          <SectionCard title='准备本次诊断' subtitle='先选学生、记录问题，再补充学生原话。'>
-            <Text style={styles.label}>选择学生</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
-              <Pressable onPress={() => { setSelectedStudentId(null); setStudentName(''); }} style={[styles.chip, selectedStudentId === null && styles.chipActive]}>
+          <SurfaceCard>
+            <SectionHeading title='准备本次诊断' meta='先选学生，再补问题' />
+            <FieldLabel>选择学生</FieldLabel>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+              <Pressable
+                onPress={() => {
+                  setSelectedStudentId(null);
+                  setStudentName('');
+                }}
+                style={[styles.chip, selectedStudentId === null && styles.chipActive]}
+              >
                 <Text style={[styles.chipText, selectedStudentId === null && styles.chipTextActive]}>匿名诊断</Text>
               </Pressable>
               {props.students.map((student) => (
-                <Pressable key={student.id} onPress={() => { setSelectedStudentId(student.id); setStudentName(student.name); }} style={[styles.chip, selectedStudentId === student.id && styles.chipActive]}>
+                <Pressable
+                  key={student.id}
+                  onPress={() => {
+                    setSelectedStudentId(student.id);
+                    setStudentName(student.name);
+                  }}
+                  style={[styles.chip, selectedStudentId === student.id && styles.chipActive]}
+                >
                   <Text style={[styles.chipText, selectedStudentId === student.id && styles.chipTextActive]}>{student.name}</Text>
                 </Pressable>
               ))}
             </ScrollView>
 
-            <Text style={styles.label}>学生名称</Text>
-            <TextInput value={studentName} onChangeText={setStudentName} placeholder='可留空，默认匿名学生' placeholderTextColor={palette.textMuted} style={styles.input} />
+            <FieldLabel>学生名称</FieldLabel>
+            <TextInput
+              value={studentName}
+              onChangeText={setStudentName}
+              placeholder='可留空，默认匿名学生'
+              placeholderTextColor={palette.textSubtle}
+              style={styles.input}
+            />
 
-            <Text style={styles.label}>教师提问</Text>
-            <TextInput value={teacherQuestion} onChangeText={setTeacherQuestion} placeholder='输入老师在课堂上的提问' placeholderTextColor={palette.textMuted} style={styles.input} />
-          </SectionCard>
+            <FieldLabel>教师提问</FieldLabel>
+            <TextInput
+              value={teacherQuestion}
+              onChangeText={setTeacherQuestion}
+              placeholder='输入老师在课堂上的提问'
+              placeholderTextColor={palette.textSubtle}
+              style={styles.input}
+            />
+          </SurfaceCard>
 
-          <SectionCard title='表达采集' subtitle='支持先录音，再用文本补充关键内容。'>
-            <View style={styles.recorderHeader}>
-              <Text style={styles.label}>录音输入</Text>
-              <Text style={styles.recorderHint}>{recorderState.isRecording ? `录音中 ${formatDuration(recorderState.durationMillis)}` : '录音采集将在后续接入自动转写'}</Text>
-            </View>
+          <SurfaceCard variant='soft'>
+            <SectionHeading title='表达采集' meta={recorderState.isRecording ? `录音中 ${formatDuration(recorderState.durationMillis)}` : '支持先说再补'} />
             <View style={styles.recorderPanel}>
-              <Pressable onPress={recorderState.isRecording ? handleStopRecording : handleStartRecording} style={[styles.recordButton, recorderState.isRecording ? styles.recordButtonActive : styles.recordButtonIdle]}>
+              <Pressable
+                onPress={recorderState.isRecording ? handleStopRecording : handleStartRecording}
+                style={[styles.recordButton, recorderState.isRecording ? styles.recordButtonActive : styles.recordButtonIdle]}
+              >
                 <Text style={styles.recordButtonText}>{recorderState.isRecording ? '停止录音' : '开始录音'}</Text>
               </Pressable>
-              <Text style={styles.recorderPanelText}>{recordingReady || recorderState.isRecording ? '录音中请直接说学生原话或课堂片段。' : lastRecordingSummary || '如果你更习惯先说再整理，可以先录音，再在下方文本框里补充要点。'}</Text>
-              {recordingError ? <Text style={styles.recordingError}>{recordingError}</Text> : null}
+              <Text style={styles.recorderBody}>
+                {recordingReady || recorderState.isRecording
+                  ? '录音中可以直接说学生原话或课堂片段。'
+                  : lastRecordingSummary || '如果你习惯先口述，再在下方整理文字，这里可以先保留语音片段。'}
+              </Text>
+              {recordingError ? <Text style={styles.errorText}>{recordingError}</Text> : null}
             </View>
 
-            <Text style={styles.label}>学生回答 / 对话片段</Text>
-            <TextInput value={studentDialogue} onChangeText={setStudentDialogue} multiline placeholder='输入或粘贴学生原话；如果刚刚录了音，也可以在这里补充关键内容' placeholderTextColor={palette.textMuted} style={[styles.input, styles.textarea]} />
+            <FieldLabel>学生回答 / 对话片段</FieldLabel>
+            <TextInput
+              value={studentDialogue}
+              onChangeText={setStudentDialogue}
+              multiline
+              placeholder='输入或粘贴学生原话；如果刚录了音，也可以在这里整理重点'
+              placeholderTextColor={palette.textSubtle}
+              style={[styles.input, styles.textarea]}
+            />
 
-            <Pressable onPress={handleSubmitDiagnosis} style={[styles.primaryButton, props.isDiagnosing && styles.buttonDisabled]} disabled={props.isDiagnosing}>
-              <Text style={styles.primaryButtonText}>{props.isDiagnosing ? '诊断进行中...' : '提交并查看结果'}</Text>
+            <Pressable onPress={handleSubmitDiagnosis} style={[styles.submitButton, props.isDiagnosing && styles.submitButtonDisabled]} disabled={props.isDiagnosing}>
+              <Text style={styles.submitButtonText}>{props.isDiagnosing ? '诊断进行中...' : '提交并查看结果'}</Text>
             </Pressable>
-          </SectionCard>
+          </SurfaceCard>
 
-          <SectionCard title='最近记录' subtitle='保留轻列表，方便快速回看最近处理过什么。'>
-            {latestRecords.map((record) => (
-              <Pressable key={record.id} onPress={() => props.onOpenRecord(record)} style={styles.historyItem}>
-                <View style={styles.historyCopy}>
-                  <Text style={styles.historyName}>{record.studentName}</Text>
-                  <Text style={styles.historyMeta}>{record.result.knowledgePoint.concept} · {new Date(record.createdAt).toLocaleDateString('zh-CN')}</Text>
-                </View>
-                <Text style={styles.historyLevel}>{masteryMeta[record.result.masteryAssessment.level].label}</Text>
-              </Pressable>
-            ))}
-          </SectionCard>
+          {props.isDiagnosing || props.analysisSteps.length ? (
+            <SurfaceCard variant='tint'>
+              <SectionHeading title='诊断进度' meta={props.isDiagnosing ? '处理中' : '已完成'} />
+              <View style={styles.progressList}>
+                {props.analysisSteps.map((step, index) => (
+                  <View key={`${step}-${index}`} style={styles.progressItem}>
+                    <View style={styles.progressDot} />
+                    <Text style={styles.progressText}>{step}</Text>
+                  </View>
+                ))}
+              </View>
+            </SurfaceCard>
+          ) : null}
+
+          <SurfaceCard>
+            <SectionHeading title='最近记录' meta='最近 3 条' />
+            <View style={styles.historyList}>
+              {latestRecords.map((record) => (
+                <Pressable key={record.id} onPress={() => props.onOpenRecord(record)} style={styles.historyItem}>
+                  <View style={styles.historyCopy}>
+                    <Text style={styles.historyName}>{record.studentName}</Text>
+                    <Text style={styles.historyMeta}>
+                      {record.result.knowledgePoint.concept} · {new Date(record.createdAt).toLocaleDateString('zh-CN')}
+                    </Text>
+                  </View>
+                  <Text style={[styles.historyLevel, { color: masteryMeta[record.result.masteryAssessment.level].color }]}>
+                    {masteryMeta[record.result.masteryAssessment.level].label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </SurfaceCard>
         </>
       ) : !result ? (
-        <SectionCard title='诊断结果' subtitle='还没有结果时，保持轻提示即可。'>
-          <Text style={styles.placeholder}>还没有诊断结果，先回到输入阶段提交一条诊断。</Text>
-        </SectionCard>
+        <SurfaceCard>
+          <SectionHeading title='诊断结果' meta='暂无结果' />
+          <Text style={styles.placeholder}>还没有诊断结果，先回到输入阶段提交一条课堂表达。</Text>
+        </SurfaceCard>
       ) : (
         <>
-          <View style={styles.reportHero}>
-            <Text style={styles.reportEyebrow}>诊断结果</Text>
-            <Text style={styles.reportTitle}>{result.studentName}</Text>
-            <Text style={styles.reportMeta}>{result.knowledgePoint.chapter} · {result.knowledgePoint.concept}</Text>
+          <SurfaceCard variant='tint'>
+            <Text style={styles.resultEyebrow}>诊断结果</Text>
+            <Text style={styles.resultTitle}>{result.studentName}</Text>
+            <Text style={styles.resultMeta}>
+              {result.knowledgePoint.chapter} · {result.knowledgePoint.concept}
+            </Text>
             <View style={styles.badgesRow}>
-              <View style={styles.statusPill}><Text style={[styles.statusPillText, { color: mastery?.color ?? palette.text }]}>{mastery?.label}</Text></View>
-              <View style={styles.statusPill}><Text style={[styles.statusPillText, { color: urgency?.color ?? palette.text }]}>{urgency?.label}</Text></View>
-              <View style={styles.statusPill}><Text style={styles.statusPillText}>{emotion?.label}</Text></View>
+              <View style={styles.badge}>
+                <Text style={[styles.badgeText, { color: mastery?.color ?? palette.text }]}>{mastery?.label}</Text>
+              </View>
+              <View style={styles.badge}>
+                <Text style={[styles.badgeText, { color: urgency?.color ?? palette.text }]}>{urgency?.label}</Text>
+              </View>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{emotion?.label}</Text>
+              </View>
             </View>
             <Text style={styles.confidence}>置信度 {Math.round(result.confidence * 100)}%</Text>
-          </View>
+          </SurfaceCard>
 
-          <SectionCard title='诊断摘要' subtitle='先给老师一句话结论，再补证据和卡点。'>
-            <Text style={styles.resultBlockTitle}>掌握判断</Text>
-            <Text style={styles.resultText}>{result.masteryAssessment.description}</Text>
+          <SurfaceCard>
+            <SectionHeading title='诊断摘要' meta='一句话结论 + 证据' />
+            <Text style={styles.blockLabel}>掌握判断</Text>
+            <Text style={styles.blockBody}>{result.masteryAssessment.description}</Text>
             <Text style={styles.supportText}>{result.masteryAssessment.evidence}</Text>
             <View style={styles.divider} />
-            <Text style={styles.resultBlockTitle}>认知卡点</Text>
-            <Text style={styles.resultText}>{result.cognitiveBlock.type} · {result.cognitiveBlock.description}</Text>
-          </SectionCard>
+            <Text style={styles.blockLabel}>认知卡点</Text>
+            <Text style={styles.blockBody}>
+              {result.cognitiveBlock.type} · {result.cognitiveBlock.description}
+            </Text>
+          </SurfaceCard>
 
-          <SectionCard title='追问建议' subtitle='逐条展开，方便老师直接拿去追问。'>
-            {result.guidedQuestions.map((question, index) => (
-              <View key={question} style={styles.questionCard}>
-                <Text style={styles.questionIndex}>{`0${index + 1}`}</Text>
-                <Text style={styles.questionText}>{question}</Text>
-              </View>
-            ))}
-          </SectionCard>
+          <SurfaceCard variant='soft'>
+            <SectionHeading title='追问建议' meta={`${result.guidedQuestions.length} 条`} />
+            <View style={styles.questionList}>
+              {result.guidedQuestions.map((question, index) => (
+                <View key={question} style={styles.questionCard}>
+                  <View style={styles.questionIndexWrap}>
+                    <Text style={styles.questionIndex}>{index + 1}</Text>
+                  </View>
+                  <Text style={styles.questionText}>{question}</Text>
+                </View>
+              ))}
+            </View>
+          </SurfaceCard>
 
-          <SectionCard title='教学动作' subtitle='这一块专门承接最值得立刻执行的建议。' dark>
+          <SurfaceCard variant='dark'>
+            <SectionHeading title='教学动作' meta='立即可执行' />
             <Text style={styles.recommendationText}>{result.teacherRecommendation}</Text>
             {props.selectedStudent?.id ? (
               <Pressable onPress={() => props.onOpenStudent(props.selectedStudent!.id)} style={styles.inlineAction}>
                 <Text style={styles.inlineActionText}>查看该学生画像</Text>
               </Pressable>
             ) : null}
-          </SectionCard>
+          </SurfaceCard>
         </>
       )}
     </ScrollView>
@@ -239,125 +311,56 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 18,
     paddingTop: 18,
-    paddingBottom: 28,
+    paddingBottom: 30,
     gap: 18,
     backgroundColor: palette.background,
   },
-  hero: {
-    borderRadius: 34,
-    padding: 22,
-    backgroundColor: palette.backgroundSoft,
-    borderWidth: 1,
-    borderColor: palette.borderSoft,
-    overflow: 'hidden',
-  },
-  heroOrb: {
-    position: 'absolute',
-    top: 18,
-    right: 22,
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    backgroundColor: palette.accent,
-  },
-  eyebrow: {
-    color: palette.accent,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.6,
-    marginBottom: 10,
-  },
-  title: {
-    color: palette.text,
-    fontSize: 30,
-    lineHeight: 37,
-    fontWeight: '900',
-    maxWidth: '82%',
-  },
-  heroText: {
-    color: palette.textMuted,
-    fontSize: 14,
-    lineHeight: 22,
-    marginTop: 12,
-    maxWidth: '90%',
-  },
-  stageRow: {
+  segmentRow: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 18,
-    flexWrap: 'wrap',
   },
-  stagePill: {
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
+  segmentButton: {
+    flex: 1,
+    borderRadius: 16,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: palette.backgroundSoft,
     borderWidth: 1,
     borderColor: palette.border,
   },
-  stagePillActive: {
-    backgroundColor: palette.accentSoft,
-    borderColor: '#F1C5A5',
+  segmentButtonActive: {
+    backgroundColor: palette.accent,
+    borderColor: palette.accent,
   },
-  stagePillText: {
-    color: palette.textMuted,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  stagePillTextActive: {
-    color: palette.accent,
-  },
-  card: {
-    backgroundColor: palette.panel,
-    borderRadius: 30,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: palette.border,
-  },
-  cardDark: {
-    backgroundColor: palette.panelDark,
-    borderColor: '#2E2C3A',
-  },
-  cardTitle: {
-    color: palette.text,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  cardTitleDark: {
-    color: '#FFFFFF',
-  },
-  cardSubtitle: {
+  segmentButtonText: {
     color: palette.textMuted,
     fontSize: 13,
-    lineHeight: 19,
-    marginTop: 6,
-    marginBottom: 14,
+    fontWeight: '700',
   },
-  cardSubtitleDark: {
-    color: '#CBC7D5',
+  segmentButtonTextActive: {
+    color: palette.white,
   },
-  label: {
+  fieldLabel: {
+    marginTop: 16,
+    marginBottom: 8,
     color: palette.text,
     fontSize: 13,
     fontWeight: '700',
-    marginTop: 6,
-    marginBottom: 8,
   },
   chipsRow: {
-    marginBottom: 8,
+    gap: 8,
   },
   chip: {
+    borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: palette.backgroundSoft,
     borderWidth: 1,
     borderColor: palette.border,
-    marginRight: 8,
   },
   chipActive: {
     backgroundColor: palette.accentSoft,
-    borderColor: '#F1C5A5',
+    borderColor: '#D4DEFF',
   },
   chipText: {
     color: palette.textMuted,
@@ -373,40 +376,26 @@ const styles = StyleSheet.create({
     borderColor: palette.border,
     backgroundColor: palette.backgroundSoft,
     color: palette.text,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 14,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+    fontSize: 15,
   },
   textarea: {
-    minHeight: 128,
+    minHeight: 132,
     textAlignVertical: 'top',
   },
-  recorderHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-  },
-  recorderHint: {
-    flex: 1,
-    textAlign: 'right',
-    color: palette.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
-  },
   recorderPanel: {
-    borderRadius: 22,
+    marginTop: 16,
+    borderRadius: 20,
+    padding: 16,
+    backgroundColor: palette.backgroundSoft,
     borderWidth: 1,
     borderColor: palette.borderSoft,
-    backgroundColor: palette.panelSoft,
-    padding: 14,
-    marginBottom: 2,
   },
   recordButton: {
-    borderRadius: 18,
-    paddingVertical: 13,
+    borderRadius: 16,
+    paddingVertical: 14,
     alignItems: 'center',
-    marginBottom: 10,
   },
   recordButtonIdle: {
     backgroundColor: palette.accent,
@@ -415,44 +404,70 @@ const styles = StyleSheet.create({
     backgroundColor: palette.danger,
   },
   recordButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
+    color: palette.white,
+    fontSize: 15,
+    fontWeight: '800',
   },
-  recorderPanelText: {
+  recorderBody: {
+    marginTop: 12,
     color: palette.text,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 20,
   },
-  recordingError: {
+  errorText: {
+    marginTop: 8,
     color: palette.danger,
     fontSize: 12,
     lineHeight: 18,
-    marginTop: 8,
   },
-  primaryButton: {
-    marginTop: 16,
-    borderRadius: 20,
+  submitButton: {
+    marginTop: 18,
+    borderRadius: 18,
     paddingVertical: 15,
     alignItems: 'center',
     backgroundColor: palette.accent,
   },
-  buttonDisabled: {
+  submitButtonDisabled: {
     opacity: 0.65,
   },
-  primaryButtonText: {
-    color: '#FFFFFF',
+  submitButtonText: {
+    color: palette.white,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '800',
   },
-  historyItem: {
+  progressList: {
+    gap: 12,
+    marginTop: 16,
+  },
+  progressItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
+  },
+  progressDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: palette.accent,
+  },
+  progressText: {
+    flex: 1,
+    color: palette.text,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  historyList: {
+    gap: 10,
+    marginTop: 16,
+  },
+  historyItem: {
+    borderRadius: 18,
+    padding: 15,
+    backgroundColor: palette.panelSoft,
+    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.borderSoft,
   },
   historyCopy: {
     flex: 1,
@@ -463,99 +478,108 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   historyMeta: {
+    marginTop: 4,
     color: palette.textMuted,
     fontSize: 12,
-    marginTop: 4,
+    lineHeight: 18,
   },
   historyLevel: {
-    color: palette.accent,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  reportHero: {
-    borderRadius: 30,
-    padding: 20,
-    backgroundColor: palette.panelSoft,
-    borderWidth: 1,
-    borderColor: palette.borderSoft,
-  },
-  reportEyebrow: {
-    color: palette.accent,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-    marginBottom: 8,
-  },
-  reportTitle: {
-    color: palette.text,
-    fontSize: 27,
-    fontWeight: '900',
-  },
-  reportMeta: {
-    color: palette.textMuted,
-    fontSize: 13,
-    marginTop: 6,
-  },
-  badgesRow: {
-    flexDirection: 'row',
-    gap: 8,
-    flexWrap: 'wrap',
-    marginTop: 14,
-  },
-  statusPill: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: palette.border,
-  },
-  statusPillText: {
-    color: palette.text,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  confidence: {
-    color: palette.textMuted,
     fontSize: 12,
     fontWeight: '700',
-    marginTop: 12,
   },
-  resultBlockTitle: {
-    color: palette.text,
-    fontSize: 15,
-    fontWeight: '800',
-    marginTop: 6,
-  },
-  resultText: {
-    color: palette.text,
+  placeholder: {
+    marginTop: 16,
+    color: palette.textMuted,
     fontSize: 14,
-    lineHeight: 22,
+    lineHeight: 21,
   },
-  supportText: {
+  resultEyebrow: {
+    color: palette.accent,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  resultTitle: {
+    marginTop: 8,
+    color: palette.text,
+    fontSize: 26,
+    fontWeight: '800',
+  },
+  resultMeta: {
+    marginTop: 6,
     color: palette.textMuted,
     fontSize: 13,
     lineHeight: 19,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+  },
+  badge: {
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    backgroundColor: palette.backgroundSoft,
+  },
+  badgeText: {
+    color: palette.text,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  confidence: {
+    marginTop: 12,
+    color: palette.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  blockLabel: {
+    marginTop: 16,
+    color: palette.textSubtle,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  blockBody: {
     marginTop: 6,
+    color: palette.text,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  supportText: {
+    marginTop: 8,
+    color: palette.textMuted,
+    fontSize: 13,
+    lineHeight: 20,
   },
   divider: {
+    marginTop: 16,
     height: 1,
     backgroundColor: palette.borderSoft,
-    marginVertical: 10,
+  },
+  questionList: {
+    gap: 12,
+    marginTop: 16,
   },
   questionCard: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.borderSoft,
+    borderRadius: 18,
+    padding: 15,
+    backgroundColor: palette.backgroundSoft,
+  },
+  questionIndexWrap: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.accentSoft,
   },
   questionIndex: {
-    width: 24,
     color: palette.accent,
     fontSize: 12,
     fontWeight: '800',
-    marginTop: 2,
   },
   questionText: {
     flex: 1,
@@ -564,26 +588,22 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   recommendationText: {
-    color: '#FFFFFF',
+    marginTop: 16,
+    color: '#D0DAEA',
     fontSize: 14,
     lineHeight: 22,
   },
   inlineAction: {
     alignSelf: 'flex-start',
-    marginTop: 14,
-    borderRadius: 16,
+    marginTop: 18,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: palette.accent,
+    paddingVertical: 11,
+    backgroundColor: 'rgba(255,255,255,0.12)',
   },
   inlineActionText: {
-    color: '#FFFFFF',
+    color: palette.white,
     fontSize: 13,
-    fontWeight: '900',
-  },
-  placeholder: {
-    color: palette.textMuted,
-    fontSize: 14,
-    lineHeight: 21,
+    fontWeight: '700',
   },
 });

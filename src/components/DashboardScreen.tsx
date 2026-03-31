@@ -1,6 +1,7 @@
 ﻿import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { masteryMeta, palette, urgencyMeta } from '../constants/theme';
 import type { DiagnosisRecord, Student } from '../types';
+import { PageHeader, SectionHeading, SurfaceCard } from './ui';
 
 function countByConcept(records: DiagnosisRecord[]) {
   const map = new Map<string, number>();
@@ -16,10 +17,8 @@ export function DashboardScreen(props: {
   records: DiagnosisRecord[];
   onOpenStudent: (studentId: number) => void;
 }) {
-  const weakConcepts = countByConcept(
-    props.records.filter((record) => record.result.masteryAssessment.level !== 'generative')
-  ).slice(0, 4);
-
+  const weakConcepts = countByConcept(props.records.filter((record) => record.result.masteryAssessment.level !== 'generative')).slice(0, 4);
+  const urgentCount = props.records.filter((record) => record.result.learningStatus.interventionUrgency === 'high').length;
   const watchStudents = props.students
     .map((student) => {
       const latest = props.records.find((record) => record.studentId === student.id);
@@ -30,206 +29,214 @@ export function DashboardScreen(props: {
       const order = { high: 0, medium: 1, low: 2 };
       return order[a.latest!.result.learningStatus.interventionUrgency] - order[b.latest!.result.learningStatus.interventionUrgency];
     })
-    .slice(0, 3);
+    .slice(0, 4);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.hero}>
-        <Text style={styles.eyebrow}>班级看板</Text>
-        <Text style={styles.title}>先看全班趋势，再决定今天优先处理什么。</Text>
-        <Text style={styles.subtitle}>把关键数字、薄弱知识点和重点学生放在同一屏里，方便课前快速判断。</Text>
-      </View>
+      <PageHeader
+        eyebrow='班级看板'
+        title='把班级趋势收成一眼能判断的重点。'
+        description='先看高风险学生和反复出现的知识点，再决定今天课堂的优先顺序。'
+        meta='班级视角'
+      />
 
       <View style={styles.statsRow}>
-        <View style={styles.statCard}>
+        <SurfaceCard style={styles.statCard}>
           <Text style={styles.statValue}>{props.students.length}</Text>
           <Text style={styles.statLabel}>学生总数</Text>
-        </View>
-        <View style={styles.statCard}>
+        </SurfaceCard>
+        <SurfaceCard variant='soft' style={styles.statCard}>
           <Text style={styles.statValue}>{props.records.length}</Text>
           <Text style={styles.statLabel}>诊断次数</Text>
-        </View>
-        <View style={styles.statCardAccent}>
-          <Text style={styles.statValue}>{props.records.filter((record) => record.result.learningStatus.interventionUrgency === 'high').length}</Text>
-          <Text style={styles.statLabel}>重点关注</Text>
-        </View>
+        </SurfaceCard>
+        <SurfaceCard variant='tint' style={styles.statCard}>
+          <Text style={[styles.statValue, { color: palette.accent }]}>{urgentCount}</Text>
+          <Text style={styles.statLabel}>立即跟进</Text>
+        </SurfaceCard>
       </View>
 
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>薄弱知识点</Text>
-        {weakConcepts.map(([concept, count]) => (
-          <View key={concept} style={styles.barRow}>
-            <View style={styles.barLabelWrap}>
-              <Text style={styles.barLabel}>{concept}</Text>
-              <Text style={styles.barCount}>{count} 次</Text>
+      <SurfaceCard>
+        <SectionHeading title='薄弱知识点' meta='按出现频次排序' />
+        <View style={styles.conceptList}>
+          {weakConcepts.map(([concept, count], index) => (
+            <View key={concept} style={styles.conceptCard}>
+              <View style={styles.conceptTopRow}>
+                <View style={styles.rankBadge}>
+                  <Text style={styles.rankBadgeText}>{index + 1}</Text>
+                </View>
+                <View style={styles.conceptCopy}>
+                  <Text style={styles.conceptName}>{concept}</Text>
+                  <Text style={styles.conceptMeta}>{count} 次出现在未完全掌握记录里</Text>
+                </View>
+                <Text style={styles.conceptValue}>{count}</Text>
+              </View>
+              <View style={styles.barTrack}>
+                <View style={[styles.barFill, { width: `${Math.min(100, count * 24)}%` }]} />
+              </View>
             </View>
-            <View style={styles.barTrack}>
-              <View style={[styles.barFill, { width: `${Math.min(100, count * 24)}%` }]} />
-            </View>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      </SurfaceCard>
 
-      <View style={styles.panelDark}>
-        <Text style={styles.panelTitleDark}>重点关注学生</Text>
-        {watchStudents.map(({ student, latest }) => (
-          <Pressable key={student.id} style={styles.watchCard} onPress={() => props.onOpenStudent(student.id)}>
-            <View>
-              <Text style={styles.watchName}>{student.name}</Text>
-              <Text style={styles.watchMeta}>{student.className} · {masteryMeta[latest!.result.masteryAssessment.level].label}</Text>
-            </View>
-            <Text style={[styles.watchUrgency, { color: urgencyMeta[latest!.result.learningStatus.interventionUrgency].color }]}> 
-              {urgencyMeta[latest!.result.learningStatus.interventionUrgency].label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <SurfaceCard variant='dark'>
+        <SectionHeading title='重点关注学生' meta={`${watchStudents.length} 人`} />
+        <View style={styles.watchList}>
+          {watchStudents.map(({ student, latest }) => (
+            <Pressable key={student.id} style={styles.watchCard} onPress={() => props.onOpenStudent(student.id)}>
+              <View style={styles.watchMain}>
+                <View style={styles.watchAvatar}>
+                  <Text style={styles.watchAvatarText}>{student.name.slice(0, 1)}</Text>
+                </View>
+                <View style={styles.watchCopy}>
+                  <Text style={styles.watchName}>{student.name}</Text>
+                  <Text style={styles.watchMeta}>
+                    {student.className} · {masteryMeta[latest!.result.masteryAssessment.level].label}
+                  </Text>
+                </View>
+              </View>
+              <Text style={[styles.watchUrgency, { color: urgencyMeta[latest!.result.learningStatus.interventionUrgency].color }]}>
+                {urgencyMeta[latest!.result.learningStatus.interventionUrgency].label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </SurfaceCard>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
-    padding: 18,
-    gap: 16,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 30,
+    gap: 18,
     backgroundColor: palette.background,
-  },
-  hero: {
-    borderRadius: 30,
-    padding: 20,
-    backgroundColor: palette.backgroundSoft,
-    borderWidth: 1,
-    borderColor: palette.borderSoft,
-  },
-  eyebrow: {
-    color: palette.accent,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-    marginBottom: 10,
-  },
-  title: {
-    color: palette.text,
-    fontSize: 29,
-    lineHeight: 35,
-    fontWeight: '900',
-  },
-  subtitle: {
-    color: palette.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 10,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
   },
   statCard: {
     flex: 1,
-    backgroundColor: palette.panelStrong,
-    borderRadius: 22,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: palette.border,
-  },
-  statCardAccent: {
-    flex: 1,
-    backgroundColor: palette.accentSoft,
-    borderRadius: 22,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#F0C7AB',
+    alignItems: 'flex-start',
   },
   statValue: {
     color: palette.text,
-    fontSize: 26,
+    fontSize: 30,
     fontWeight: '800',
   },
   statLabel: {
+    marginTop: 8,
     color: palette.textMuted,
     fontSize: 12,
-    marginTop: 8,
-  },
-  panel: {
-    backgroundColor: palette.panel,
-    borderRadius: 28,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: palette.border,
-  },
-  panelDark: {
-    backgroundColor: palette.panelDark,
-    borderRadius: 28,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#2E2C3A',
-  },
-  panelTitle: {
-    color: palette.text,
-    fontSize: 20,
-    fontWeight: '700',
-    marginBottom: 12,
-  },
-  panelTitleDark: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '700',
-    marginBottom: 12,
-  },
-  barRow: {
-    marginBottom: 12,
-  },
-  barLabelWrap: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-    gap: 12,
-  },
-  barLabel: {
-    flex: 1,
-    color: palette.text,
-    fontSize: 14,
     fontWeight: '600',
   },
-  barCount: {
+  conceptList: {
+    gap: 12,
+    marginTop: 16,
+  },
+  conceptCard: {
+    borderRadius: 20,
+    padding: 15,
+    backgroundColor: palette.panelSoft,
+  },
+  conceptTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  rankBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.backgroundSoft,
+  },
+  rankBadgeText: {
+    color: palette.accent,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  conceptCopy: {
+    flex: 1,
+  },
+  conceptName: {
+    color: palette.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  conceptMeta: {
+    marginTop: 4,
     color: palette.textMuted,
     fontSize: 12,
+    lineHeight: 18,
+  },
+  conceptValue: {
+    color: palette.text,
+    fontSize: 18,
+    fontWeight: '800',
   },
   barTrack: {
-    height: 10,
-    backgroundColor: '#E9E1D7',
+    marginTop: 12,
+    height: 8,
     borderRadius: 999,
+    backgroundColor: '#DEE7F5',
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: palette.accentWarm,
+    backgroundColor: palette.accent,
+  },
+  watchList: {
+    gap: 12,
+    marginTop: 16,
   },
   watchCard: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
     borderRadius: 20,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    marginBottom: 10,
+    padding: 15,
+    backgroundColor: 'rgba(255,255,255,0.06)',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 12,
   },
+  watchMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  watchAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  watchAvatarText: {
+    color: palette.white,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  watchCopy: {
+    flex: 1,
+  },
   watchName: {
-    color: '#FFFFFF',
+    color: palette.white,
     fontSize: 15,
     fontWeight: '700',
   },
   watchMeta: {
-    color: '#BDB7CA',
-    fontSize: 12,
     marginTop: 4,
+    color: '#C3CEE1',
+    fontSize: 12,
   },
   watchUrgency: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

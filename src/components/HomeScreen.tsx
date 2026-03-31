@@ -1,6 +1,7 @@
 ﻿import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { masteryMeta, palette, urgencyMeta } from '../constants/theme';
 import type { AppTab, DiagnosisRecord, Student } from '../types';
+import { PageHeader, SectionHeading, SurfaceCard } from './ui';
 
 function formatDateLabel(dateString: string) {
   return new Date(dateString).toLocaleDateString('zh-CN', {
@@ -18,127 +19,133 @@ export function HomeScreen(props: {
 }) {
   const latestRecord = props.records[0] ?? null;
   const urgentCount = props.records.filter((record) => record.result.learningStatus.interventionUrgency === 'high').length;
-  const recentStudents = props.students.slice(0, 3);
   const stableCount = props.records.filter((record) => ['functional', 'generative'].includes(record.result.masteryAssessment.level)).length;
   const stableRatio = props.records.length ? Math.round((stableCount / props.records.length) * 100) : 0;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.heroCard}>
-        <View style={styles.heroOrb} />
-        <View style={styles.heroTopRow}>
-          <Pressable style={styles.heroBadge} onPress={props.onOpenIntro} hitSlop={12}>
-            <Text style={styles.heroBadgeText}>教师工作台</Text>
-            <Text style={styles.heroBadgeHint}>返回欢迎页</Text>
-          </Pressable>
-          <Text style={styles.heroTiny}>今日概览</Text>
-        </View>
-        <Text style={styles.heroEyebrow}>首页总览</Text>
-        <Text style={styles.heroTitle}>先看到课堂重点，再进入具体诊断。</Text>
-        <Text style={styles.heroBody}>把诊断入口、最近结果和班级趋势集中在首页，打开应用后就能快速判断今天先处理什么。</Text>
-        <View style={styles.heroActions}>
+      <PageHeader
+        eyebrow='首页总览'
+        title='先看到今天要处理什么，再点进具体页面。'
+        description='把诊断入口、重点学生和最近一次结果放在同一屏里，打开应用就能判断先做什么。'
+        meta='教师工作台'
+      >
+        <View style={styles.headerActions}>
           <Pressable style={styles.primaryAction} onPress={() => props.onChangeTab('diagnosis')}>
             <Text style={styles.primaryActionText}>开始诊断</Text>
           </Pressable>
-          <Pressable style={styles.secondaryAction} onPress={() => props.onChangeTab('dashboard')}>
-            <Text style={styles.secondaryActionText}>查看看板</Text>
+          <Pressable style={styles.secondaryAction} onPress={() => props.onOpenIntro()}>
+            <Text style={styles.secondaryActionText}>返回欢迎页</Text>
           </Pressable>
         </View>
-      </View>
+      </PageHeader>
 
       <View style={styles.metricRow}>
-        <View style={styles.metricFeature}>
-          <Text style={styles.metricLabel}>诊断总量</Text>
+        <SurfaceCard style={styles.metricCard}>
           <Text style={styles.metricValue}>{props.records.length}</Text>
-          <Text style={styles.metricHint}>截至目前累计记录</Text>
-        </View>
-        <View style={styles.metricColumn}>
-          <View style={styles.metricSmallCard}>
-            <Text style={styles.metricMiniValue}>{props.students.length}</Text>
-            <Text style={styles.metricMiniLabel}>学生人数</Text>
-          </View>
-          <View style={styles.metricTintCard}>
-            <Text style={styles.metricMiniValue}>{stableRatio}%</Text>
-            <Text style={styles.metricMiniLabel}>稳定掌握</Text>
-          </View>
-        </View>
+          <Text style={styles.metricLabel}>累计诊断</Text>
+          <Text style={styles.metricHint}>当前演示数据总量</Text>
+        </SurfaceCard>
+        <SurfaceCard variant='soft' style={styles.metricCardSmall}>
+          <Text style={styles.metricMiniValue}>{props.students.length}</Text>
+          <Text style={styles.metricMiniLabel}>学生人数</Text>
+        </SurfaceCard>
+        <SurfaceCard variant='tint' style={styles.metricCardSmall}>
+          <Text style={styles.metricMiniValue}>{stableRatio}%</Text>
+          <Text style={styles.metricMiniLabel}>稳定掌握</Text>
+        </SurfaceCard>
       </View>
 
-      <View style={styles.panel}>
-        <View style={styles.panelHeader}>
-          <Text style={styles.panelTitle}>功能入口</Text>
-          <Text style={styles.panelMeta}>3 个模块</Text>
+      <SurfaceCard>
+        <SectionHeading title='主要入口' meta='3 个模块' />
+        <View style={styles.quickList}>
+          <Pressable style={styles.quickCard} onPress={() => props.onChangeTab('diagnosis')}>
+            <View style={[styles.quickAccent, styles.quickAccentBlue]} />
+            <View style={styles.quickCopy}>
+              <Text style={styles.quickTitle}>课堂诊断</Text>
+              <Text style={styles.quickBody}>录入学生表达，立刻得到掌握判断和追问建议。</Text>
+            </View>
+            <Text style={styles.quickAction}>进入</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => props.onChangeTab('students')}>
+            <View style={[styles.quickAccent, styles.quickAccentGreen]} />
+            <View style={styles.quickCopy}>
+              <Text style={styles.quickTitle}>学生画像</Text>
+              <Text style={styles.quickBody}>按学生回看历史记录，持续跟踪个人卡点。</Text>
+            </View>
+            <Text style={styles.quickAction}>查看</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => props.onChangeTab('dashboard')}>
+            <View style={[styles.quickAccent, styles.quickAccentOrange]} />
+            <View style={styles.quickCopy}>
+              <Text style={styles.quickTitle}>班级看板</Text>
+              <Text style={styles.quickBody}>把重点学生、风险分布和薄弱点收在一起。</Text>
+            </View>
+            <Text style={styles.quickAction}>打开</Text>
+          </Pressable>
         </View>
-        <Text style={styles.panelHint}>按使用顺序把主要动作放在一起，方便老师快速进入对应页面。</Text>
-        <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCardSoft} onPress={() => props.onChangeTab('diagnosis')}>
-            <Text style={styles.quickKicker}>诊断台</Text>
-            <Text style={styles.quickTitle}>课堂诊断</Text>
-            <Text style={styles.quickBody}>录入学生原话，得到掌握判断、追问建议和教学动作。</Text>
-          </Pressable>
-          <Pressable style={styles.quickCardSoft} onPress={() => props.onChangeTab('students')}>
-            <Text style={styles.quickKicker}>学生画像</Text>
-            <Text style={styles.quickTitle}>查看个人记录</Text>
-            <Text style={styles.quickBody}>按学生回看历史记录，追踪谁在反复卡在同类问题上。</Text>
-          </Pressable>
-          <Pressable style={styles.quickCardDark} onPress={() => props.onChangeTab('dashboard')}>
-            <Text style={[styles.quickKicker, styles.quickKickerDark]}>班级看板</Text>
-            <Text style={styles.quickTitleDark}>趋势、薄弱点与重点学生</Text>
-            <Text style={styles.quickBodyDark}>把整班风险收拢到一屏里，适合上课前快速判断今天先处理什么。</Text>
-          </Pressable>
-        </View>
-      </View>
+      </SurfaceCard>
 
       {latestRecord ? (
-        <View style={styles.panel}>
-          <View style={styles.panelHeader}>
-            <Text style={styles.panelTitle}>最近一次诊断</Text>
-            <Text style={styles.panelMeta}>{formatDateLabel(latestRecord.createdAt)}</Text>
-          </View>
-          <Text style={styles.panelHint}>这里展示最近一条最值得回看的结果，方便老师快速接着上一次判断继续推进。</Text>
-          <View style={styles.latestCard}>
-            <View style={styles.latestHeader}>
-              <View style={styles.latestCopy}>
-                <Text style={styles.latestName}>{latestRecord.studentName}</Text>
-                <Text style={styles.latestMeta}>{latestRecord.result.knowledgePoint.chapter} · {latestRecord.result.knowledgePoint.concept}</Text>
-              </View>
-              <View style={styles.latestScoreCard}>
-                <Text style={styles.latestScore}>{Math.round(latestRecord.result.confidence * 100)}%</Text>
-                <Text style={styles.latestScoreLabel}>置信度</Text>
-              </View>
+        <SurfaceCard variant='soft'>
+          <SectionHeading title='最近一次诊断' meta={formatDateLabel(latestRecord.createdAt)} />
+          <View style={styles.latestTopRow}>
+            <View style={styles.latestCopy}>
+              <Text style={styles.latestName}>{latestRecord.studentName}</Text>
+              <Text style={styles.latestMeta}>
+                {latestRecord.result.knowledgePoint.chapter} · {latestRecord.result.knowledgePoint.concept}
+              </Text>
             </View>
-            <View style={styles.badgesRow}>
-              <View style={styles.statusPill}><Text style={[styles.statusPillText, { color: masteryMeta[latestRecord.result.masteryAssessment.level].color }]}>{masteryMeta[latestRecord.result.masteryAssessment.level].label}</Text></View>
-              <View style={styles.statusPill}><Text style={[styles.statusPillText, { color: urgencyMeta[latestRecord.result.learningStatus.interventionUrgency].color }]}>{urgencyMeta[latestRecord.result.learningStatus.interventionUrgency].label}</Text></View>
+            <View style={styles.scoreCard}>
+              <Text style={styles.scoreValue}>{Math.round(latestRecord.result.confidence * 100)}%</Text>
+              <Text style={styles.scoreLabel}>置信度</Text>
             </View>
-            <Text style={styles.latestBody}>{latestRecord.result.teacherRecommendation}</Text>
           </View>
-        </View>
+          <View style={styles.badgesRow}>
+            <View style={styles.badge}>
+              <Text style={[styles.badgeText, { color: masteryMeta[latestRecord.result.masteryAssessment.level].color }]}>
+                {masteryMeta[latestRecord.result.masteryAssessment.level].label}
+              </Text>
+            </View>
+            <View style={styles.badge}>
+              <Text style={[styles.badgeText, { color: urgencyMeta[latestRecord.result.learningStatus.interventionUrgency].color }]}>
+                {urgencyMeta[latestRecord.result.learningStatus.interventionUrgency].label}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.latestBody}>{latestRecord.result.teacherRecommendation}</Text>
+        </SurfaceCard>
       ) : null}
 
-      <View style={styles.splitSection}>
-        <View style={[styles.panel, styles.panelTight]}>
-          <View style={styles.panelHeader}>
-            <Text style={styles.panelTitle}>重点学生</Text>
-            <Text style={styles.panelMeta}>{urgentCount} 人需关注</Text>
+      <View style={styles.bottomRow}>
+        <SurfaceCard style={styles.bottomCard}>
+          <SectionHeading title='重点学生' meta={`${urgentCount} 人需关注`} />
+          <View style={styles.studentList}>
+            {props.students.slice(0, 3).map((student) => (
+              <Pressable key={student.id} style={styles.studentCard} onPress={() => props.onOpenStudent(student.id)}>
+                <View style={styles.studentAvatar}>
+                  <Text style={styles.studentAvatarText}>{student.name.slice(0, 1)}</Text>
+                </View>
+                <View style={styles.studentCopy}>
+                  <Text style={styles.studentName}>{student.name}</Text>
+                  <Text style={styles.studentMeta}>{student.className}</Text>
+                </View>
+                <Text style={styles.studentAction}>查看</Text>
+              </Pressable>
+            ))}
           </View>
-          {recentStudents.map((student) => (
-            <Pressable key={student.id} style={styles.studentCard} onPress={() => props.onOpenStudent(student.id)}>
-              <View style={styles.studentThumb}><Text style={styles.studentThumbText}>{student.name.slice(0, 1)}</Text></View>
-              <View style={styles.studentCopyBlock}>
-                <Text style={styles.studentName}>{student.name}</Text>
-                <Text style={styles.studentMeta}>{student.className}</Text>
-              </View>
-              <Text style={styles.studentAction}>查看</Text>
-            </Pressable>
-          ))}
-        </View>
+        </SurfaceCard>
 
-        <View style={styles.noteCard}>
+        <SurfaceCard variant='dark' style={styles.bottomCard}>
           <Text style={styles.noteEyebrow}>本周提醒</Text>
-          <Text style={styles.noteTitle}>先处理高风险学生，再看整班的共性卡点。</Text>
-          <Text style={styles.noteBody}>如果时间有限，优先查看高风险学生的最近诊断，再回班级看板确认本周反复出现的知识点。</Text>
-        </View>
+          <Text style={styles.noteTitle}>先处理高风险学生，再看整班共性问题。</Text>
+          <Text style={styles.noteBody}>
+            如果时间有限，优先进入最近诊断和重点学生页面，再到看板确认哪类知识点反复出现。
+          </Text>
+          <Pressable style={styles.noteButton} onPress={() => props.onChangeTab('dashboard')}>
+            <Text style={styles.noteButtonText}>去看班级趋势</Text>
+          </Pressable>
+        </SurfaceCard>
       </View>
     </ScrollView>
   );
@@ -152,347 +159,214 @@ const styles = StyleSheet.create({
     gap: 18,
     backgroundColor: palette.background,
   },
-  heroCard: {
-    borderRadius: 34,
-    padding: 22,
-    backgroundColor: palette.backgroundSoft,
-    borderWidth: 1,
-    borderColor: palette.borderSoft,
-    shadowColor: palette.shadow,
-    shadowOpacity: 0.18,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 5,
-    overflow: 'hidden',
-  },
-  heroOrb: {
-    position: 'absolute',
-    top: 16,
-    right: 24,
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: palette.accent,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  heroBadge: {
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: palette.border,
-    minWidth: 108,
-  },
-  heroBadgeText: {
-    color: palette.text,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  heroBadgeHint: {
-    color: palette.accent,
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 3,
-  },
-  heroTiny: {
-    color: palette.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  heroEyebrow: {
-    color: palette.accent,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.7,
-    marginBottom: 10,
-  },
-  heroTitle: {
-    color: palette.text,
-    fontSize: 31,
-    lineHeight: 38,
-    fontWeight: '900',
-    maxWidth: '82%',
-  },
-  heroBody: {
-    color: palette.textMuted,
-    fontSize: 14,
-    lineHeight: 22,
-    marginTop: 12,
-    maxWidth: '90%',
-  },
-  heroActions: {
+  headerActions: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 20,
   },
   primaryAction: {
     flex: 1,
-    borderRadius: 18,
+    borderRadius: 16,
     paddingVertical: 14,
     alignItems: 'center',
     backgroundColor: palette.accent,
   },
   primaryActionText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
+    color: palette.white,
+    fontSize: 15,
+    fontWeight: '800',
   },
   secondaryAction: {
     flex: 1,
-    borderRadius: 18,
+    borderRadius: 16,
     paddingVertical: 14,
     alignItems: 'center',
-    backgroundColor: palette.panel,
+    backgroundColor: palette.backgroundSoft,
     borderWidth: 1,
     borderColor: palette.border,
   },
   secondaryActionText: {
     color: palette.text,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   metricRow: {
     flexDirection: 'row',
     gap: 12,
   },
-  metricFeature: {
-    flex: 1.2,
-    borderRadius: 28,
-    padding: 18,
-    backgroundColor: palette.panelStrong,
-    borderWidth: 1,
-    borderColor: palette.border,
+  metricCard: {
+    flex: 1.15,
+    justifyContent: 'center',
   },
-  metricColumn: {
-    flex: 0.8,
-    gap: 12,
-  },
-  metricSmallCard: {
-    flex: 1,
-    borderRadius: 24,
-    padding: 16,
-    backgroundColor: palette.panel,
-    borderWidth: 1,
-    borderColor: palette.border,
-  },
-  metricTintCard: {
-    flex: 1,
-    borderRadius: 24,
-    padding: 16,
-    backgroundColor: palette.accentSoft,
-    borderWidth: 1,
-    borderColor: '#F0C7AB',
-  },
-  metricLabel: {
-    color: palette.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
+  metricCardSmall: {
+    flex: 0.85,
+    justifyContent: 'center',
   },
   metricValue: {
     color: palette.text,
-    fontSize: 40,
-    fontWeight: '900',
-    marginTop: 10,
+    fontSize: 38,
+    fontWeight: '800',
+  },
+  metricLabel: {
+    marginTop: 6,
+    color: palette.text,
+    fontSize: 15,
+    fontWeight: '700',
   },
   metricHint: {
+    marginTop: 4,
     color: palette.textMuted,
     fontSize: 13,
-    marginTop: 6,
   },
   metricMiniValue: {
     color: palette.text,
-    fontSize: 24,
-    fontWeight: '900',
+    fontSize: 26,
+    fontWeight: '800',
   },
   metricMiniLabel: {
+    marginTop: 8,
     color: palette.textMuted,
     fontSize: 12,
-    marginTop: 8,
+    fontWeight: '600',
   },
-  panel: {
-    borderRadius: 30,
-    padding: 18,
-    backgroundColor: palette.panel,
-    borderWidth: 1,
-    borderColor: palette.border,
-    shadowColor: palette.shadow,
-    shadowOpacity: 0.1,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 3,
+  quickList: {
+    gap: 12,
+    marginTop: 16,
   },
-  panelTight: {
-    paddingBottom: 8,
-  },
-  panelHeader: {
+  quickCard: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 12,
-  },
-  panelTitle: {
-    color: palette.text,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  panelMeta: {
-    color: palette.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  panelHint: {
-    color: palette.textMuted,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 6,
-    marginBottom: 14,
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  quickCardSoft: {
-    width: '48%',
-    borderRadius: 24,
+    gap: 14,
+    borderRadius: 20,
     padding: 16,
-    backgroundColor: '#FFF6ED',
-    borderWidth: 1,
-    borderColor: '#E8D8C3',
+    backgroundColor: palette.panelSoft,
   },
-  quickCardDark: {
-    width: '100%',
-    borderRadius: 24,
-    padding: 16,
-    backgroundColor: palette.panelDark,
-    borderWidth: 1,
-    borderColor: '#2E2C3A',
+  quickAccent: {
+    width: 12,
+    height: 44,
+    borderRadius: 999,
   },
-  quickKicker: {
-    color: palette.accent,
-    fontSize: 11,
-    fontWeight: '800',
-    marginBottom: 8,
+  quickAccentBlue: {
+    backgroundColor: palette.accent,
   },
-  quickKickerDark: {
-    color: '#B9B4C5',
+  quickAccentGreen: {
+    backgroundColor: palette.success,
+  },
+  quickAccentOrange: {
+    backgroundColor: palette.warning,
+  },
+  quickCopy: {
+    flex: 1,
   },
   quickTitle: {
     color: palette.text,
     fontSize: 16,
-    fontWeight: '800',
-  },
-  quickTitleDark: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   quickBody: {
+    marginTop: 4,
     color: palette.textMuted,
     fontSize: 13,
     lineHeight: 19,
-    marginTop: 8,
   },
-  quickBodyDark: {
-    color: '#CBC7D5',
+  quickAction: {
+    color: palette.accent,
     fontSize: 13,
-    lineHeight: 19,
-    marginTop: 8,
+    fontWeight: '700',
   },
-  latestCard: {
-    borderRadius: 24,
-    padding: 16,
-    backgroundColor: palette.panelSoft,
-    borderWidth: 1,
-    borderColor: palette.borderSoft,
-  },
-  latestHeader: {
+  latestTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
     alignItems: 'flex-start',
+    gap: 16,
+    marginTop: 16,
   },
   latestCopy: {
     flex: 1,
   },
   latestName: {
     color: palette.text,
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: '800',
   },
   latestMeta: {
+    marginTop: 6,
     color: palette.textMuted,
-    fontSize: 12,
-    marginTop: 5,
+    fontSize: 13,
+    lineHeight: 19,
   },
-  latestScoreCard: {
-    alignItems: 'flex-end',
+  scoreCard: {
+    minWidth: 88,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: palette.backgroundSoft,
+    alignItems: 'center',
   },
-  latestScore: {
-    color: palette.accent,
-    fontSize: 22,
-    fontWeight: '900',
+  scoreValue: {
+    color: palette.text,
+    fontSize: 24,
+    fontWeight: '800',
   },
-  latestScoreLabel: {
+  scoreLabel: {
+    marginTop: 2,
     color: palette.textMuted,
     fontSize: 11,
-    marginTop: 2,
+    fontWeight: '600',
   },
   badgesRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 14,
     flexWrap: 'wrap',
+    marginTop: 14,
   },
-  statusPill: {
+  badge: {
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: palette.border,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    backgroundColor: palette.backgroundSoft,
   },
-  statusPillText: {
+  badgeText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   latestBody: {
+    marginTop: 14,
     color: palette.text,
     fontSize: 14,
     lineHeight: 21,
-    marginTop: 14,
   },
-  splitSection: {
+  bottomRow: {
     gap: 18,
+  },
+  bottomCard: {
+    gap: 16,
+  },
+  studentList: {
+    gap: 10,
+    marginTop: 2,
   },
   studentCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.borderSoft,
+    borderRadius: 18,
+    padding: 14,
+    backgroundColor: palette.panelSoft,
   },
-  studentThumb: {
+  studentAvatar: {
     width: 42,
     height: 42,
-    borderRadius: 16,
-    backgroundColor: palette.accentSoft,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: palette.accentSoft,
   },
-  studentThumbText: {
+  studentAvatarText: {
     color: palette.accent,
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: 17,
+    fontWeight: '800',
   },
-  studentCopyBlock: {
+  studentCopy: {
     flex: 1,
   },
   studentName: {
@@ -501,38 +375,44 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   studentMeta: {
+    marginTop: 4,
     color: palette.textMuted,
     fontSize: 12,
-    marginTop: 4,
   },
   studentAction: {
     color: palette.accent,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  noteCard: {
-    borderRadius: 30,
-    padding: 18,
-    backgroundColor: palette.panelDark,
-    borderWidth: 1,
-    borderColor: '#2E2C3A',
+    fontSize: 13,
+    fontWeight: '700',
   },
   noteEyebrow: {
-    color: '#BBB6C5',
-    fontSize: 11,
-    fontWeight: '800',
-    marginBottom: 12,
+    color: '#BFD0FF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   noteTitle: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    lineHeight: 29,
-    fontWeight: '900',
+    marginTop: 8,
+    color: palette.white,
+    fontSize: 21,
+    lineHeight: 28,
+    fontWeight: '800',
   },
   noteBody: {
-    color: '#CCC7D5',
+    marginTop: 10,
+    color: '#C7D2E3',
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  noteButton: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  noteButtonText: {
+    color: palette.white,
     fontSize: 13,
-    lineHeight: 20,
-    marginTop: 12,
+    fontWeight: '700',
   },
 });

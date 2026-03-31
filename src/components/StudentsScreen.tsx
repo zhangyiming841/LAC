@@ -2,6 +2,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { masteryMeta, palette } from '../constants/theme';
 import type { DiagnosisRecord, Student } from '../types';
+import { PageHeader, SectionHeading, SurfaceCard } from './ui';
 
 function studentRecords(records: DiagnosisRecord[], studentId: number) {
   return records.filter((record) => record.studentId === studentId);
@@ -23,69 +24,92 @@ export function StudentsScreen(props: {
       return props.students;
     }
 
-    return props.students.filter(
-      (student) => student.name.includes(keyword) || student.className.includes(keyword)
-    );
+    return props.students.filter((student) => student.name.includes(keyword) || student.className.includes(keyword));
   }, [props.students, search]);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.hero}>
-        <Text style={styles.eyebrow}>学生画像</Text>
-        <Text style={styles.title}>按学生回看历史记录和当前状态。</Text>
-        <Text style={styles.subtitle}>这里承接诊断页的跳转，方便从个人维度持续跟踪学习卡点。</Text>
-      </View>
-
-      <TextInput
-        value={search}
-        onChangeText={setSearch}
-        placeholder='搜索学生或班级'
-        placeholderTextColor={palette.textMuted}
-        style={styles.search}
+      <PageHeader
+        eyebrow='学生画像'
+        title='按学生回看记录，更容易盯住反复出现的问题。'
+        description='从课堂诊断跳过来后，可以继续看个人历史、老师备注和最近的跟进建议。'
+        meta={`${props.students.length} 名学生`}
       />
 
+      <SurfaceCard variant='soft' style={styles.searchCard}>
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder='搜索学生或班级'
+          placeholderTextColor={palette.textSubtle}
+          style={styles.search}
+        />
+      </SurfaceCard>
+
       {!selectedStudent ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>学生列表</Text>
-          {filteredStudents.map((student) => {
-            const latest = studentRecords(props.records, student.id)[0];
-            return (
-              <Pressable key={student.id} onPress={() => props.onSelectStudent(student.id)} style={styles.studentRow}>
-                <View style={styles.studentLead}>
-                  <View style={styles.avatar}><Text style={styles.avatarText}>{student.name.slice(0, 1)}</Text></View>
-                  <View style={styles.studentInfo}>
-                    <Text style={styles.studentName}>{student.name}</Text>
-                    <Text style={styles.meta}>{student.className}</Text>
+        <SurfaceCard>
+          <SectionHeading title='学生列表' meta={`${filteredStudents.length} 人`} />
+          <View style={styles.list}>
+            {filteredStudents.map((student) => {
+              const latest = studentRecords(props.records, student.id)[0];
+              return (
+                <Pressable key={student.id} onPress={() => props.onSelectStudent(student.id)} style={styles.studentRow}>
+                  <View style={styles.studentLead}>
+                    <View style={styles.avatar}>
+                      <Text style={styles.avatarText}>{student.name.slice(0, 1)}</Text>
+                    </View>
+                    <View style={styles.studentInfo}>
+                      <Text style={styles.studentName}>{student.name}</Text>
+                      <Text style={styles.meta}>{student.className}</Text>
+                    </View>
                   </View>
-                </View>
-                <Text style={styles.levelText}>{latest ? masteryMeta[latest.result.masteryAssessment.level].label : '暂无诊断'}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                  <View style={styles.levelWrap}>
+                    <Text style={[styles.levelText, latest ? { color: masteryMeta[latest.result.masteryAssessment.level].color } : null]}>
+                      {latest ? masteryMeta[latest.result.masteryAssessment.level].label : '暂无诊断'}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </SurfaceCard>
       ) : (
-        <View style={styles.card}>
+        <SurfaceCard>
           <Pressable onPress={() => props.onSelectStudent(null)} style={styles.backButton}>
             <Text style={styles.backText}>返回列表</Text>
           </Pressable>
+
           <View style={styles.profileHeader}>
-            <View style={styles.profileBadge}><Text style={styles.profileBadgeText}>{selectedStudent.name.slice(0, 1)}</Text></View>
+            <View style={styles.profileBadge}>
+              <Text style={styles.profileBadgeText}>{selectedStudent.name.slice(0, 1)}</Text>
+            </View>
             <View style={styles.profileText}>
-              <Text style={styles.cardTitle}>{selectedStudent.name}</Text>
+              <Text style={styles.profileTitle}>{selectedStudent.name}</Text>
               <Text style={styles.meta}>{selectedStudent.className}</Text>
             </View>
           </View>
-          <Text style={styles.note}>{selectedStudent.note}</Text>
 
-          <Text style={styles.sectionLabel}>最近诊断</Text>
-          {studentRecords(props.records, selectedStudent.id).slice(0, 4).map((record) => (
-            <Pressable key={record.id} onPress={() => props.onOpenRecord(record)} style={styles.recordCard}>
-              <Text style={styles.recordTitle}>{record.result.knowledgePoint.concept}</Text>
-              <Text style={styles.meta}>{masteryMeta[record.result.masteryAssessment.level].label} · {new Date(record.createdAt).toLocaleDateString('zh-CN')}</Text>
-              <Text style={styles.recordBody}>{record.result.teacherRecommendation}</Text>
-            </Pressable>
-          ))}
-        </View>
+          <SurfaceCard variant='soft' style={styles.noteCard}>
+            <Text style={styles.noteLabel}>教师备注</Text>
+            <Text style={styles.noteBody}>{selectedStudent.note}</Text>
+          </SurfaceCard>
+
+          <SectionHeading title='最近诊断' meta={`${studentRecords(props.records, selectedStudent.id).length} 条`} />
+          <View style={styles.recordList}>
+            {studentRecords(props.records, selectedStudent.id).slice(0, 4).map((record) => (
+              <Pressable key={record.id} onPress={() => props.onOpenRecord(record)} style={styles.recordCard}>
+                <View style={styles.recordTop}>
+                  <Text style={styles.recordTitle}>{record.result.knowledgePoint.concept}</Text>
+                  <Text style={[styles.recordLevel, { color: masteryMeta[record.result.masteryAssessment.level].color }]}>
+                    {masteryMeta[record.result.masteryAssessment.level].label}
+                  </Text>
+                </View>
+                <Text style={styles.meta}>{new Date(record.createdAt).toLocaleDateString('zh-CN')}</Text>
+                <Text style={styles.recordBody}>{record.result.teacherRecommendation}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </SurfaceCard>
       )}
     </ScrollView>
   );
@@ -93,66 +117,37 @@ export function StudentsScreen(props: {
 
 const styles = StyleSheet.create({
   content: {
-    padding: 18,
-    gap: 16,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 30,
+    gap: 18,
     backgroundColor: palette.background,
   },
-  hero: {
-    borderRadius: 30,
-    padding: 20,
-    backgroundColor: palette.backgroundSoft,
-    borderWidth: 1,
-    borderColor: palette.borderSoft,
-  },
-  eyebrow: {
-    color: palette.accent,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    marginBottom: 10,
-  },
-  title: {
-    color: palette.text,
-    fontSize: 29,
-    lineHeight: 35,
-    fontWeight: '900',
-  },
-  subtitle: {
-    color: palette.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 10,
+  searchCard: {
+    padding: 12,
   },
   search: {
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: palette.border,
-    backgroundColor: palette.panel,
+    backgroundColor: palette.backgroundSoft,
     color: palette.text,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 14,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+    fontSize: 15,
   },
-  card: {
-    backgroundColor: palette.panel,
-    borderRadius: 28,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: palette.border,
-  },
-  cardTitle: {
-    color: palette.text,
-    fontSize: 22,
-    fontWeight: '800',
+  list: {
+    gap: 10,
+    marginTop: 16,
   },
   studentRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.borderSoft,
+    borderRadius: 20,
+    padding: 15,
+    backgroundColor: palette.panelSoft,
   },
   studentLead: {
     flexDirection: 'row',
@@ -161,43 +156,45 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 15,
-    backgroundColor: palette.accentSoft,
+    width: 44,
+    height: 44,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: palette.accentSoft,
   },
   avatarText: {
     color: palette.accent,
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: 17,
+    fontWeight: '800',
   },
   studentInfo: {
     flex: 1,
   },
   studentName: {
     color: palette.text,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
   },
   meta: {
-    color: palette.textMuted,
-    fontSize: 13,
     marginTop: 4,
+    color: palette.textMuted,
+    fontSize: 12,
+  },
+  levelWrap: {
+    alignItems: 'flex-end',
   },
   levelText: {
-    color: palette.accentWarm,
     fontSize: 12,
     fontWeight: '700',
   },
   backButton: {
     alignSelf: 'flex-start',
-    marginBottom: 12,
-    backgroundColor: palette.accentSoft,
+    marginBottom: 16,
     borderRadius: 999,
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 8,
+    backgroundColor: palette.accentSoft,
   },
   backText: {
     color: palette.accent,
@@ -210,51 +207,71 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   profileBadge: {
-    width: 56,
-    height: 56,
+    width: 58,
+    height: 58,
     borderRadius: 20,
-    backgroundColor: palette.accent,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: palette.accent,
   },
   profileBadgeText: {
-    color: '#FFFFFF',
+    color: palette.white,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   profileText: {
     flex: 1,
   },
-  note: {
+  profileTitle: {
+    color: palette.text,
+    fontSize: 23,
+    fontWeight: '800',
+  },
+  noteCard: {
+    marginTop: 18,
+    marginBottom: 18,
+  },
+  noteLabel: {
+    color: palette.textSubtle,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  noteBody: {
+    marginTop: 8,
     color: palette.text,
     fontSize: 14,
     lineHeight: 21,
-    marginTop: 12,
   },
-  sectionLabel: {
-    color: palette.text,
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 18,
-    marginBottom: 8,
+  recordList: {
+    gap: 12,
+    marginTop: 16,
   },
   recordCard: {
-    backgroundColor: palette.panelSoft,
     borderRadius: 20,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: palette.border,
-    marginBottom: 10,
+    padding: 16,
+    backgroundColor: palette.panelSoft,
+  },
+  recordTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    alignItems: 'flex-start',
   },
   recordTitle: {
+    flex: 1,
     color: palette.text,
     fontSize: 15,
     fontWeight: '700',
+    lineHeight: 21,
+  },
+  recordLevel: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   recordBody: {
+    marginTop: 10,
     color: palette.text,
     fontSize: 13,
-    lineHeight: 19,
-    marginTop: 8,
+    lineHeight: 20,
   },
 });

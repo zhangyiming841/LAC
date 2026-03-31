@@ -2,12 +2,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { palette } from '../constants/theme';
 import type { AppTab } from '../types';
 
-const tabs: Array<{ key: AppTab; label: string; icon: string }> = [
-  { key: 'home', label: '首页', icon: '◆' },
-  { key: 'diagnosis', label: '诊断', icon: '◉' },
-  { key: 'students', label: '学生', icon: '◎' },
-  { key: 'dashboard', label: '看板', icon: '◌' },
-  { key: 'my', label: '我的', icon: '◍' },
+const tabs: Array<{ key: AppTab; label: string; hint: string }> = [
+  { key: 'home', label: '首页', hint: '总览' },
+  { key: 'diagnosis', label: '诊断', hint: '录入' },
+  { key: 'students', label: '学生', hint: '画像' },
+  { key: 'dashboard', label: '看板', hint: '趋势' },
+  { key: 'my', label: '我的', hint: '设置' },
 ];
 
 export function BottomTabs(props: {
@@ -20,8 +20,8 @@ export function BottomTabs(props: {
         const active = tab.key === props.activeTab;
         return (
           <Pressable key={tab.key} onPress={() => props.onChange(tab.key)} style={[styles.tab, active && styles.tabActive]}>
-            <Text style={[styles.icon, active && styles.activeText]}>{tab.icon}</Text>
-            <Text style={[styles.label, active && styles.activeText]}>{tab.label}</Text>
+            <Text style={[styles.label, active && styles.labelActive]}>{tab.label}</Text>
+            <Text style={[styles.hint, active && styles.hintActive]}>{tab.hint}</Text>
           </Pressable>
         );
       })}
@@ -32,33 +32,37 @@ export function BottomTabs(props: {
 const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 16,
     borderTopWidth: 1,
-    borderTopColor: '#302F3C',
-    backgroundColor: palette.panelDark,
+    borderTopColor: palette.borderSoft,
+    backgroundColor: 'rgba(255,255,255,0.96)',
   },
   tab: {
     flex: 1,
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 9,
-    borderRadius: 16,
+    gap: 3,
+    paddingVertical: 10,
+    borderRadius: 18,
   },
   tabActive: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  icon: {
-    color: '#A19CAC',
-    fontSize: 15,
+    backgroundColor: palette.accentSoft,
   },
   label: {
-    color: '#B8B4C1',
-    fontSize: 12,
+    color: palette.textMuted,
+    fontSize: 13,
     fontWeight: '700',
   },
-  activeText: {
-    color: '#FFFFFF',
+  labelActive: {
+    color: palette.accent,
+  },
+  hint: {
+    color: palette.textSubtle,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  hintActive: {
+    color: palette.accent,
   },
 });
